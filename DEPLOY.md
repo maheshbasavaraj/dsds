@@ -9,30 +9,22 @@ That makes free hosting easy.
 
 Easiest for this project. HTTPS + public URL.
 
-### 1) Put the code on GitHub
+**GitHub repo (already live):** https://github.com/maheshbasavaraj/dsds
 
-On your PC (Git Bash / PowerShell):
+### Fastest path — Blueprint deploy
 
-```bash
-cd "F:/AI Projects/dsds"
-git init
-git add .
-git commit -m "DSDS web app — progressive data structure studio"
-```
+1. Open: https://render.com/deploy?repo=https://github.com/maheshbasavaraj/dsds  
+2. Sign in with GitHub (first time).  
+3. Confirm the free web service → **Apply**.  
+4. Wait a few minutes → open the `.onrender.com` URL.
 
-Create an empty repo on GitHub (no README), then:
+Uses `render.yaml` in the repo.
 
-```bash
-git branch -M main
-git remote add origin https://github.com/YOUR_USER/dsds.git
-git push -u origin main
-```
-
-### 2) Create a free Web Service on Render
+### Manual Web Service (same result)
 
 1. Go to https://render.com and sign up (GitHub login is fine).
 2. **New → Web Service**.
-3. Connect the `dsds` GitHub repo.
+3. Connect `maheshbasavaraj/dsds`.
 4. Settings:
 
 | Field | Value |
@@ -41,12 +33,11 @@ git push -u origin main
 | Build command | `pip install -r requirements.txt && pip install -e .` |
 | Start command | `uvicorn dsds.web.app:app --host 0.0.0.0 --port $PORT` |
 | Instance type | **Free** |
+| Health check path | `/api/health` |
 
 5. Click **Create Web Service**.
 6. Wait for the first deploy (a few minutes).
 7. Open the URL Render gives you, e.g. `https://dsds-xxxx.onrender.com`
-
-Health check (optional): path `/api/health`
 
 ### 3) Free-plan quirks (important)
 

@@ -26,15 +26,20 @@ Open **http://127.0.0.1:8000**
 
 ### Deploy free (students can use it)
 
-Short version — **Render free tier**:
+**Repo:** https://github.com/maheshbasavaraj/dsds
 
-1. Push this folder to GitHub.  
-2. [render.com](https://render.com) → New → Web Service → connect repo.  
+**One-click (Render Blueprint):**  
+https://render.com/deploy?repo=https://github.com/maheshbasavaraj/dsds
+
+Or manual:
+
+1. [render.com](https://render.com) → sign in with GitHub  
+2. **New → Web Service** → pick `maheshbasavaraj/dsds`  
 3. Build: `pip install -r requirements.txt && pip install -e .`  
 4. Start: `uvicorn dsds.web.app:app --host 0.0.0.0 --port $PORT`  
-5. Plan: **Free** → Create.
+5. Plan: **Free** → Create  
 
-Full steps, Railway/Fly options, and cold-start notes: see **[DEPLOY.md](DEPLOY.md)**.
+Full steps + cold-start notes: **[DEPLOY.md](DEPLOY.md)**.
 
 ### Docker
 
