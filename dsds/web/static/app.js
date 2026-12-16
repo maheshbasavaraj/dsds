@@ -23,8 +23,10 @@ const state = {
 };
 
 // ---------- API ----------
+const DSDS_BASE = location.pathname.startsWith("/dsds") ? "/dsds" : "";
+
 async function api(path, opts = {}) {
-  const res = await fetch(path, {
+  const res = await fetch(`${DSDS_BASE}${path}`, {
     headers: { "Content-Type": "application/json", ...(opts.headers || {}) },
     ...opts,
   });
@@ -36,15 +38,23 @@ async function api(path, opts = {}) {
 // ---------- routing ----------
 function routeFromLocation() {
   const path = location.pathname.replace(/\/+$/, "") || "/";
-  const m = path.match(/^\/play\/([a-z0-9_]+)$/i);
+  const localPath = DSDS_BASE && path.startsWith(DSDS_BASE)
+    ? path.slice(DSDS_BASE.length) || "/"
+    : path;
+  const m = localPath.match(/^\/play\/([a-z0-9_]+)$/i);
   if (m) return { view: "play", caseId: m[1] };
-  if (path === "/report") return { view: "report" };
+  if (localPath === "/report") return { view: "report" };
   return { view: "home" };
 }
 
 function navigate(url, { replace = false } = {}) {
-  if (replace) history.replaceState({}, "", url);
-  else history.pushState({}, "", url);
+  const target = DSDS_BASE && url.startsWith(DSDS_BASE)
+    ? url
+    : DSDS_BASE && url.startsWith("/")
+      ? `${DSDS_BASE}${url}`
+      : url;
+  if (replace) history.replaceState({}, "", target);
+  else history.pushState({}, "", target);
   boot();
 }
 
@@ -136,46 +146,115 @@ function decisionProgress() {
 }
 
 // ---------- views ----------
+/* ---- local progress: which cases are done, and how well ---- */
+const PROGRESS_KEY = "dsds.progress.v1";
+function loadProgress() {
+  try { return JSON.parse(localStorage.getItem(PROGRESS_KEY)) || {}; }
+  catch { return {}; }
+}
+function saveCase(caseId, data) {
+  try {
+    const all = loadProgress();
+    all[caseId] = { ...(all[caseId] || {}), ...data, at: Date.now() };
+    localStorage.setItem(PROGRESS_KEY, JSON.stringify(all));
+  } catch { /* storage blocked - progress is best-effort */ }
+}
+
+/* one deterministic hue per unit, so every case card has its own identity */
+function unitHue(i) {
+  return (196 + i * 47) % 360;
+}
+
 function renderHome() {
   const cases = state.cases;
+  const progress = loadProgress();
+  const done = cases.filter((c) => progress[c.id] && progress[c.id].percent != null);
+  const nextUp = cases.find((c) => !progress[c.id] || progress[c.id].percent == null) || cases[0];
+  const avg = done.length
+    ? Math.round(done.reduce((a, c) => a + (progress[c.id].percent || 0), 0) / done.length)
+    : 0;
+
   $main().innerHTML = `
     <section class="hero">
-      <h1>Learn data structures by choosing under pressure</h1>
+      <p class="eyebrow"><i class="live"></i> 6-UNIT PROGRESSIVE TRACK</p>
+      <h1>Learn data structures by <em>choosing under pressure</em></h1>
       <p>
         Work through a clear path: arrays → linked lists → stack → queue →
-        hash maps & sets → heaps. Each case is about
-        <strong style="color:var(--text)">which structure fits the operations</strong>,
+        hash maps &amp; sets → heaps. Each case is about
+        <strong>which structure fits the operations</strong>,
         not vague product strategy. Pick A–D, get a score from 1–5, learn why.
       </p>
       <div class="how">
-        <span class="chip">1. Arrays</span>
-        <span class="chip">2. Linked lists</span>
-        <span class="chip">3. Stack</span>
-        <span class="chip">4. Queue</span>
-        <span class="chip">5. Map & set</span>
-        <span class="chip">6. Heap</span>
+        ${["Arrays", "Linked lists", "Stack", "Queue", "Map & set", "Heap"]
+          .map((label, i) => {
+            const c = cases[i];
+            const p = c ? progress[c.id] : null;
+            const state_ = p && p.percent != null ? "done" : c === nextUp ? "next" : "";
+            return `<span class="chip track-chip ${state_}" style="--uh:${unitHue(i)}">
+              <b>${i + 1}</b>${label}</span>`;
+          }).join("")}
       </div>
     </section>
-    <p class="track-label">Curriculum track — start at Unit 1</p>
+
+    <section class="progress-panel">
+      <div class="pp-ring">
+        <svg viewBox="0 0 84 84">
+          <circle cx="42" cy="42" r="34" class="trk"/>
+          <circle cx="42" cy="42" r="34" class="val" style="stroke-dasharray:213.6;stroke-dashoffset:${
+            213.6 - 213.6 * (avg / 100)}"/>
+        </svg>
+        <b>${avg}<sup>%</sup></b>
+      </div>
+      <div class="pp-txt">
+        <h3>${done.length ? "Your progress" : "Start the track"}</h3>
+        <p>${
+          done.length
+            ? `<strong>${done.length} of ${cases.length}</strong> units completed · average score <strong>${avg}%</strong>. ${
+                nextUp ? `Next up: <strong>${esc(nextUp.title)}</strong>.` : "Track complete."
+              }`
+            : "Work through the six units in order. Every answer is scored 1–5 and explained immediately."
+        }</p>
+      </div>
+      ${
+        nextUp
+          ? `<a class="btn btn-primary pp-cta" href="${DSDS_BASE}/play/${esc(nextUp.id)}" data-nav="play">
+              ${done.length ? "Continue" : "Start Unit 1"} →</a>`
+          : ""
+      }
+    </section>
+
+    <p class="track-label">Curriculum track — ${
+      done.length ? `${done.length} of ${cases.length} complete` : "start at Unit 1"
+    }</p>
+
     <div class="case-grid">
       ${cases
-        .map(
-          (c, i) => `
-        <a class="case-card" href="/play/${esc(c.id)}" data-nav="play">
+        .map((c, i) => {
+          const p = progress[c.id] || {};
+          const complete = p.percent != null;
+          const hue = unitHue(i);
+          return `
+        <a class="case-card ${complete ? "is-complete" : c === nextUp ? "is-next" : ""}"
+           href="${DSDS_BASE}/play/${esc(c.id)}" data-nav="play" style="--uh:${hue}">
+          <div class="cc-art" aria-hidden="true">
+            ${Array.from({ length: 5 }, (_, k) => `<i style="--k:${k}"></i>`).join("")}
+          </div>
           <div class="meta">
             <span class="unit-badge">Unit ${i + 1}</span>
             <span>${esc(c.episode || c.domain)}</span>
             <span>·</span>
             <span>L${c.difficulty}</span>
+            ${complete ? `<span class="done-flag">✓ ${p.percent}%</span>` : ""}
           </div>
           <h2>${esc(c.title)}</h2>
           <p class="blurb">${esc(c.blurb)}</p>
           <div class="stats">
             <span>${c.decision_count} decisions</span>
             <span>${c.stage_count} stages</span>
+            <span class="go ${c === nextUp && !complete ? "is-next-go" : ""}">${complete ? "Play again" : c === nextUp ? "Continue →" : "Start →"}</span>
           </div>
-        </a>`
-        )
+        </a>`;
+        })
         .join("")}
     </div>
   `;
@@ -450,7 +529,14 @@ async function finishCase() {
     });
     state.report = report;
     state.view = "report";
-    // keep URL on play but show report; or use hash
+    // remember this unit so the home track can show real progress
+    try {
+      saveCase(state.caseData.id, {
+        percent: Math.round(report.percent || 0),
+        title: state.caseData.title,
+        decisions: (report.answers || []).length,
+      });
+    } catch { /* progress is best-effort */ }
     renderReport();
   } catch (err) {
     $main().innerHTML = `<div class="error">Could not complete session: ${esc(
@@ -531,7 +617,7 @@ function renderReport() {
       </div>
       <p class="muted" style="margin-top:0.75rem">${esc(r.title)}</p>
       <div class="btn-row" style="justify-content:center">
-        <a class="btn btn-primary" href="/play/${esc(r.case_id)}" data-nav="replay">Try again</a>
+        <a class="btn btn-primary" href="${DSDS_BASE}/play/${esc(r.case_id)}" data-nav="replay">Try again</a>
         <a class="btn btn-ghost" href="/" data-nav="home">All cases</a>
       </div>
     </div>
@@ -608,7 +694,7 @@ async function startPlay(caseId) {
   state.pendingGrade = null;
   state.selectedKey = null;
   state.report = null;
-  history.pushState({}, "", `/play/${caseId}`);
+  navigate(`/play/${caseId}`);
   $main().innerHTML = `<div class="loading">Loading case…</div>`;
   try {
     const data = await api(`/api/cases/${caseId}`);
