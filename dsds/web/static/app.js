@@ -32,10 +32,90 @@ const state = {
   missedIds: null, // Set of decision ids when replaying missed decisions
   practice: false, // missed-mode run: does not overwrite track progress
   currentUnit: null,
+  review: null, // last /api/review payload for this client (null = unavailable)
+  answerError: null, // { decisionId, key, message } after a failed answer POST
+  lastAnnouncedStep: -1, // step index whose progress was last announced
 };
 
 // ---------- API ----------
 const DSDS_BASE = location.pathname.startsWith("/dsds") ? "/dsds" : "";
+
+/* One stable review client id per browser, created once and reused for all
+   answer/session POSTs so missed decisions queue themselves for review. */
+const CLIENT_KEY = "dsds.client.v1";
+
+function newClientId() {
+  const bytes = new Uint8Array(12);
+  try {
+    crypto.getRandomValues(bytes);
+  } catch {
+    for (let i = 0; i < bytes.length; i++) bytes[i] = Math.floor(Math.random() * 256);
+  }
+  return "c-" + Array.from(bytes, (b) => b.toString(16).padStart(2, "0")).join("");
+}
+
+function clientId() {
+  try {
+    let id = localStorage.getItem(CLIENT_KEY);
+    if (!id || !/^[A-Za-z0-9_.:-]{1,64}$/.test(id)) {
+      id = newClientId();
+      localStorage.setItem(CLIENT_KEY, id);
+    }
+    return id;
+  } catch {
+    return null;
+  }
+}
+
+async function loadReview() {
+  const cid = clientId();
+  if (!cid) {
+    state.review = null;
+    updateReviewPill();
+    return;
+  }
+  try {
+    const data = await api(`/api/review?client=${encodeURIComponent(cid)}`);
+    state.review = data && typeof data === "object" ? data : null;
+  } catch {
+    state.review = null; // badge hides silently, play is unaffected
+  }
+  updateReviewPill();
+}
+
+function updateReviewPill() {
+  const el = document.getElementById("review-pill");
+  if (!el) return;
+  const q = state.review;
+  const n = q && Number.isFinite(Number(q.due_count)) ? Number(q.due_count) : 0;
+  if (state.view !== "home" || !q || n <= 0) {
+    el.hidden = true;
+    return;
+  }
+  el.hidden = false;
+  const count = document.getElementById("review-count");
+  if (count) count.textContent = String(n);
+  el.setAttribute("aria-label", `Review: ${n} decision${n === 1 ? "" : "s"} due`);
+}
+
+function announceProgress(msg) {
+  const live = document.getElementById("sr-progress");
+  if (live) live.textContent = msg;
+}
+
+function focusMainHeading() {
+  const main = $main();
+  const target = main
+    ? main.querySelector("h1") || main.querySelector(".report-hero, [data-focus-target]")
+    : null;
+  if (!target) return;
+  if (!target.hasAttribute("tabindex")) target.setAttribute("tabindex", "-1");
+  try {
+    target.focus({ preventScroll: true });
+  } catch {
+    target.focus();
+  }
+}
 
 async function api(path, opts = {}) {
   const res = await fetch(`${DSDS_BASE}${path}`, {
@@ -82,6 +162,27 @@ function navigate(url, { replace = false } = {}) {
 }
 
 window.addEventListener("popstate", () => boot());
+
+/* Skip link: move focus (not just the scroll position) to <main>. */
+document.addEventListener("click", (e) => {
+  const skip = e.target.closest(".skip-link");
+  if (!skip) return;
+  const target = document.getElementById("main");
+  if (!target) return;
+  e.preventDefault();
+  try { target.focus({ preventScroll: true }); } catch { target.focus(); }
+  if (prefersReducedMotion()) target.scrollIntoView();
+  else target.scrollIntoView({ behavior: "smooth", block: "start" });
+});
+
+/* Retry buttons live in error/empty states that are painted imperatively. */
+document.addEventListener("click", (e) => {
+  const retry = e.target.closest("[data-action='retry-home']");
+  if (retry) {
+    e.preventDefault();
+    loadHome();
+  }
+});
 
 document.addEventListener("click", (e) => {
   const a = e.target.closest("a[href]");
@@ -273,6 +374,7 @@ async function saveServerSession() {
         })),
         step_index: state.stepIndex,
         stage,
+        client: clientId(),
       }),
     });
   } catch { /* offline / old server: local session still works */ }
@@ -362,6 +464,91 @@ async function importProgressFile(file) {
   );
 }
 
+function renderReviewSection() {
+  const q = state.review;
+  const due = q && Array.isArray(q.due) ? q.due : [];
+  if (!due.length) return "";
+  const known = new Map((state.cases || []).map((c) => [c.id, c]));
+  const items = due
+    .map((it) => {
+      const c = known.get(it.case_id) || {};
+      const title = c.title || it.case_id;
+      const days = Number(it.interval_days);
+      const meta = `Decision ${esc(it.decision_id)}${
+        Number.isFinite(days) ? ` · ${days} day${days === 1 ? "" : "s"} interval` : ""
+      }`;
+      return `<li>
+        <a class="review-item" href="${DSDS_BASE}/play/${encodeURIComponent(it.case_id)}" data-nav="play" data-case="${esc(
+          it.case_id
+        )}">
+          <span>
+            <span class="rv-case">${esc(title)}</span>
+            <span class="rv-meta">${meta}</span>
+          </span>
+          <span class="rv-go" aria-hidden="true">Review →</span>
+        </a>
+      </li>`;
+    })
+    .join("");
+  return `
+    <section class="review-section" id="review" aria-labelledby="review-title">
+      <div class="review-head">
+        <h2 id="review-title">Review due</h2>
+        <span class="review-count" aria-hidden="true">${due.length}</span>
+      </div>
+      <p class="muted">Missed decisions coming back on a 1 / 3 / 7 day schedule. Open a case to try it again.</p>
+      <ul class="review-list">${items}</ul>
+    </section>`;
+}
+
+/* ---- loading skeleton + empty/error states (items 14, 20) ---- */
+function renderHomeSkeleton() {
+  const card = `
+    <div class="sk-card" aria-hidden="true">
+      <div class="sk sm"></div>
+      <div class="sk lg"></div>
+      <div class="sk md"></div>
+      <div class="sk long"></div>
+    </div>`;
+  $main().innerHTML = `
+    <div class="home-skeleton" aria-busy="true" aria-label="Loading cases">
+      <div class="sk sk-title" aria-hidden="true"></div>
+      <div class="sk sk-line" aria-hidden="true"></div>
+      <div class="sk sk-line short" aria-hidden="true"></div>
+      <div class="case-grid">${card}${card}${card}</div>
+      <p class="sr-only" role="status" aria-live="polite">Loading cases…</p>
+    </div>`;
+}
+
+function renderHomeError(err) {
+  const detail = err && err.message ? err.message : "Request failed";
+  $main().innerHTML = `
+    <div class="state-box state-error" role="alert">
+      <h2>Could not load the case list</h2>
+      <p>The cases couldn’t be loaded right now (${esc(detail)}). Check your connection and try again.</p>
+      <div class="state-actions">
+        <button class="btn btn-primary" type="button" id="homeRetry" data-action="retry-home">Retry</button>
+      </div>
+    </div>`;
+  updatePill();
+  updateReviewPill();
+  const btn = document.getElementById("homeRetry");
+  if (btn) btn.focus();
+}
+
+function renderHomeEmpty() {
+  $main().innerHTML = `
+    <div class="state-box state-empty">
+      <h2 tabindex="-1">No cases yet</h2>
+      <p>No cases are published right now. Check back soon, or retry to look again.</p>
+      <div class="state-actions">
+        <button class="btn btn-primary" type="button" id="homeRetry" data-action="retry-home">Retry</button>
+      </div>
+    </div>`;
+  const h = $main().querySelector("h2");
+  if (h) h.focus();
+}
+
 function renderHome() {
   setPlayChrome(false);
   const cases = state.cases;
@@ -377,8 +564,8 @@ function renderHome() {
 
   $main().innerHTML = `
     <section class="hero">
-      <p class="eyebrow"><i class="live"></i> ${cases.length}-UNIT PROGRESSIVE TRACK</p>
-      <h1>Learn data structures by <em>choosing under pressure</em></h1>
+      <p class="eyebrow"><i class="live" aria-hidden="true"></i> ${cases.length}-UNIT PROGRESSIVE TRACK</p>
+      <h1 id="home-title" tabindex="-1">Learn data structures by <em>choosing under pressure</em></h1>
       <p>
         Work through a clear path: arrays → linked lists → stack → queue →
         hash maps &amp; sets → heaps. Each case is about
@@ -397,9 +584,9 @@ function renderHome() {
       </div>
     </section>
 
-    <section class="progress-panel">
+    <section class="progress-panel" aria-label="Track progress">
       <div class="pp-ring">
-        <svg viewBox="0 0 84 84">
+        <svg viewBox="0 0 84 84" aria-hidden="true" focusable="false">
           <circle cx="42" cy="42" r="34" class="trk"/>
           <circle cx="42" cy="42" r="34" class="val" style="stroke-dasharray:213.6;stroke-dashoffset:${
             213.6 - 213.6 * (avg / 100)}"/>
@@ -429,6 +616,8 @@ function renderHome() {
           : ""
       }
     </section>
+
+    ${renderReviewSection()}
 
     <p class="track-label">Curriculum track — ${
       done.length ? `${done.length} of ${cases.length} complete` : "start at Unit 1"
@@ -467,6 +656,8 @@ function renderHome() {
     </div>
   `;
   updatePill();
+  updateReviewPill();
+  focusMainHeading();
 
   $main().querySelectorAll("[data-action='export-progress']").forEach((btn) => {
     btn.addEventListener("click", exportProgress);
@@ -503,6 +694,14 @@ function prefersReducedMotion() {
     return !!(window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches);
   } catch {
     return false;
+  }
+}
+
+function scrollToTop() {
+  try {
+    window.scrollTo({ top: 0, behavior: prefersReducedMotion() ? "auto" : "smooth" });
+  } catch {
+    window.scrollTo(0, 0);
   }
 }
 
@@ -706,15 +905,15 @@ function renderPlay() {
   $main().innerHTML = `
     <div class="progress-wrap play-progress">
       <div class="progress-label">
-        <span class="pl-title">${esc(state.caseData.title)}${
+        <h1 class="pl-title">${esc(state.caseData.title)}${
           state.practice ? ` <em class="mode-tag">review missed</em>` : ""
-        }</span>
+        }</h1>
         <span class="pl-count">
           <b>Decision ${decNo || 1} of ${total}</b>
           <span data-progress>${done}/${total} answered</span>
         </span>
       </div>
-      <div class="progress-bar"><div class="progress-fill" style="width:${pct}%"></div></div>
+      <div class="progress-bar" role="progressbar" aria-valuemin="0" aria-valuemax="${total}" aria-valuenow="${done}" aria-label="Decisions answered"><div class="progress-fill" style="width:${pct}%"></div></div>
       ${
         state.resumed
           ? `<p class="resume-note">▶ Resumed where you left off — your earlier answers are restored.</p>`
@@ -735,7 +934,12 @@ function renderPlay() {
   mountViz(decision);
   wirePlayHandlers(step);
   updatePill();
+  updateReviewPill();
   focusForStep(step);
+  if (state.lastAnnouncedStep !== state.stepIndex) {
+    state.lastAnnouncedStep = state.stepIndex;
+    announceProgress(`Decision ${decNo || 1} of ${total}.`);
+  }
 }
 
 /** Focus management: move into the option list on every decision stage. */
@@ -814,8 +1018,14 @@ function renderVizCard(decision) {
   return `
     <section class="panel viz-card${vizLive ? " has-viz" : ""}" aria-label="Structure visualizer">
       ${head}
-      <div id="viz-panel" class="viz-panel" role="img" aria-label="${esc(vizSummary(decision))}"></div>
+      <p class="sr-only viz-alt" id="viz-state-text">${esc(vizSummary(decision))}</p>
+      <div id="viz-panel" class="viz-panel" aria-hidden="true"></div>
     </section>`;
+}
+
+function setVizAlt(text) {
+  const el = document.getElementById("viz-state-text");
+  if (el && text) el.textContent = text;
 }
 
 /** Collapsed briefing: intro + operations stay reachable without a click gate (#2). */
@@ -899,6 +1109,11 @@ function renderOps(c, { embedded = false } = {}) {
 function renderDecisionBody(d, sectionLabel) {
   const graded = state.pendingGrade;
   const locked = !!graded;
+  const err = state.answerError && state.answerError.decisionId === d.id ? state.answerError : null;
+  const promptId = `prompt-d${d.id}`;
+  const kbdId = `kbd-d${d.id}`;
+  const fbId = `fb-d${d.id}`;
+  const errId = `err-d${d.id}`;
 
   const opts = (d.options || [])
     .map((o) => {
@@ -919,9 +1134,9 @@ function renderDecisionBody(d, sectionLabel) {
       }
       return `
         <div class="opt-wrap" data-option="${esc(o.key)}">
-          <button class="${cls}" type="button" data-choice="${esc(o.key)}" ${locked ? "disabled" : ""} aria-pressed="${
+          <button class="${cls}" type="button" role="radio" data-choice="${esc(o.key)}" ${locked ? "disabled" : ""} aria-checked="${
             locked && state.selectedKey === o.key ? "true" : "false"
-          }">
+          }" aria-pressed="${locked && state.selectedKey === o.key ? "true" : "false"}">
             <span class="opt-key">${esc(o.key)}</span>
             <span class="opt-text">${esc(o.text)}</span>
             ${costBadge(d, o.key, locked)}
@@ -943,9 +1158,9 @@ function renderDecisionBody(d, sectionLabel) {
       extras.push(`<div class="best-path"><strong>Design so far (best path):</strong> ${esc(graded.best_path_summary)}</div>`);
     }
     fb = `
-      <div class="feedback ${sc}" aria-live="polite">
+      <div class="feedback ${sc}" id="${esc(fbId)}" role="status" aria-live="polite">
         <div class="score-row">
-          <span class="score-dots">${scoreDots(graded.score)}</span>
+          <span class="score-dots" aria-hidden="true">${scoreDots(graded.score)}</span>
           <span class="score-num">${graded.score}/5</span>
           ${graded.tag ? `<span class="tag">${esc(graded.tag)}</span>` : ""}
           <span class="lock-flag" title="One grade per decision">locked</span>
@@ -967,15 +1182,29 @@ function renderDecisionBody(d, sectionLabel) {
       </div>`;
   }
 
+  const errBox = err
+    ? `
+      <div class="state-box state-error answer-error" id="${esc(errId)}" role="alert">
+        <h2>Your answer was not saved</h2>
+        <p>${esc(err.message)}</p>
+        <div class="state-actions">
+          <button class="btn btn-primary btn-sm" type="button" data-action="retry-answer">Retry answer ${esc(err.key)}</button>
+        </div>
+      </div>`
+    : "";
+
+  const describedBy = locked ? fbId : err ? errId : kbdId;
+
   return `
     <div class="panel decision-panel" data-section="${esc(sectionLabel || "")}">
-      <p class="prompt">${esc(d.prompt)}</p>
-      <div class="options${locked ? " is-locked" : ""}" data-decision="${esc(d.id)}" role="group" aria-label="Answer options">${opts}</div>
+      <p class="prompt" id="${esc(promptId)}">${esc(d.prompt)}</p>
+      <div class="options${locked ? " is-locked" : ""}" data-decision="${esc(d.id)}" role="radiogroup" aria-labelledby="${esc(promptId)}" aria-describedby="${esc(describedBy)}">${opts}</div>
       ${
         locked
           ? ""
-          : `<p class="kbd-hint">Keys: <kbd>A</kbd>–<kbd>D</kbd> pick an option · <kbd>Enter</kbd> confirm</p>`
+          : `<p class="kbd-hint" id="${esc(kbdId)}">Keys: <kbd>A</kbd>–<kbd>D</kbd> pick an option · <kbd>Enter</kbd> confirm</p>`
       }
+      ${errBox}
       ${fb}
     </div>
   `;
@@ -984,13 +1213,14 @@ function renderDecisionBody(d, sectionLabel) {
 function advance() {
   state.pendingGrade = null;
   state.selectedKey = null;
+  state.answerError = null;
   state.stepIndex += 1;
   if (state.stepIndex >= state.steps.length) {
     finishCase();
   } else {
     persistSession();
     renderPlay();
-    window.scrollTo({ top: 0, behavior: "smooth" });
+    scrollToTop();
   }
 }
 
@@ -1000,7 +1230,7 @@ function wirePlayHandlers(step) {
       state.stepIndex += 1;
       persistSession();
       renderPlay();
-      window.scrollTo({ top: 0, behavior: "smooth" });
+      scrollToTop();
     });
   });
 
@@ -1018,6 +1248,15 @@ function wirePlayHandlers(step) {
       await submitAnswer(decision, key);
     });
   });
+
+  $main().querySelectorAll("[data-action='retry-answer']").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      const err = state.answerError;
+      const decision = step && step.decision ? step.decision : null;
+      if (!err || !decision || state.busy) return;
+      submitAnswer(decision, err.key);
+    });
+  });
 }
 
 /** Lock every option in the DOM at once, before the grade request leaves. */
@@ -1026,6 +1265,7 @@ function lockOptionsDom() {
   $main().querySelectorAll(".options .opt-btn").forEach((btn) => {
     btn.disabled = true;
     btn.setAttribute("aria-disabled", "true");
+    btn.setAttribute("aria-checked", "false");
     btn.dataset.locked = "1";
   });
 }
@@ -1035,6 +1275,9 @@ function markPending(decision, key) {
   const btn = $main().querySelector(`.options .opt-btn[data-choice="${key}"]`);
   if (!btn) return;
   btn.classList.add("is-choosing");
+  $main().querySelectorAll(".options .opt-btn").forEach((b) => {
+    b.setAttribute("aria-checked", b === btn ? "true" : "false");
+  });
   const wrap = btn.closest(".opt-wrap");
   if (wrap && !wrap.querySelector(".opt-result")) {
     const note = document.createElement("div");
@@ -1054,6 +1297,7 @@ async function submitAnswer(decision, key) {
   state.busy = true;
   state.inflight = decision.id;
   state.selectedKey = key;
+  state.answerError = null;
   lockOptionsDom();
   markPending(decision, key);
 
@@ -1062,7 +1306,7 @@ async function submitAnswer(decision, key) {
   try {
     const grade = await api(`/api/cases/${state.caseData.id}/answer`, {
       method: "POST",
-      body: JSON.stringify({ decision_id: decision.id, choice_key: key }),
+      body: JSON.stringify({ decision_id: decision.id, choice_key: key, client: clientId() }),
       signal: ctl ? ctl.signal : undefined,
     });
     if (!grade || typeof grade !== "object") throw new Error("Empty grade response");
@@ -1081,10 +1325,11 @@ async function submitAnswer(decision, key) {
     state.selectedKey = null;
     const msg =
       err && err.name === "AbortError"
-        ? "The grade request timed out. Your answer was not counted — pick again."
+        ? "The grade request timed out. Your answer was not counted — try again."
         : (err && err.message) || String(err);
-    window.alert(msg);
+    state.answerError = { decisionId: decision.id, key, message: msg };
     renderPlay();
+    announce(`Your answer was not saved. ${msg}`);
   } finally {
     if (timer) window.clearTimeout(timer);
     state.busy = false;
@@ -1100,6 +1345,14 @@ async function playGradeAnim(decision, key) {
   state.animating = true;
   try {
     await inst.play(spec, key);
+    const outcome = spec.outcomes && spec.outcomes[key] && spec.outcomes[key].after;
+    if (outcome && Array.isArray(outcome.items)) {
+      setVizAlt(
+        `After option ${key}: ${spec.structure || "structure"} with ${outcome.items.length} item${
+          outcome.items.length === 1 ? "" : "s"
+        }: ${outcome.items.join(", ")}.`
+      );
+    }
     announce(`Showing the result of option ${key}.`);
   } catch { /* animation is best-effort; the graded state is already on screen */ }
   finally {
@@ -1154,7 +1407,7 @@ async function finishCase() {
     renderReport();
     return;
   }
-  $main().innerHTML = `<div class="loading">Building your score report…</div>`;
+  $main().innerHTML = `<div class="loading" role="status">Building your score report…</div>`;
   try {
     const payload = {
       answers: state.answers.map((a) => ({
@@ -1185,9 +1438,19 @@ async function finishCase() {
     renderReport();
   } catch (err) {
     setPlayChrome(false);
-    $main().innerHTML = `<div class="error">Could not complete session: ${esc(
-      err.message
-    )}<div class="btn-row" style="justify-content:center"><a class="btn btn-primary" href="${DSDS_BASE}/" data-nav="home">Home</a></div></div>`;
+    $main().innerHTML = `<div class="state-box state-error" role="alert">
+      <h2>Could not complete the session</h2>
+      <p>${esc(err.message || "The report request failed.")} Your answers are still saved.</p>
+      <div class="state-actions">
+        <button class="btn btn-primary" type="button" data-action="retry-complete">Retry</button>
+        <a class="btn btn-ghost" href="${DSDS_BASE}/" data-nav="home">Home</a>
+      </div>
+    </div>`;
+    const retry = $main().querySelector("[data-action='retry-complete']");
+    if (retry) {
+      retry.addEventListener("click", () => finishCase());
+      retry.focus();
+    }
   }
 }
 
@@ -1206,12 +1469,11 @@ function renderReport() {
   const answers = (r.answers || [])
     .map((a) => {
       const star = a.is_best ? "★" : "·";
+      const markCls = a.score >= 5 ? "good" : a.score >= 3 ? "mid" : "low";
       return `<li>
         <div class="q">${esc(a.prompt)}</div>
         <div>
-          <span class="mark" style="color:${
-            a.score >= 5 ? "var(--good)" : a.score >= 3 ? "var(--warn)" : "var(--bad)"
-          }">${star} ${a.score}/5</span>
+          <span class="mark ${markCls}">${star} ${a.score}/5</span>
           You chose <strong>${esc(a.chosen_key)}</strong>: ${esc(a.chosen_text)}
           ${
             !a.is_best
@@ -1323,6 +1585,7 @@ function renderReport() {
   $main().innerHTML = `
     <div class="panel report-hero" tabindex="-1">
       ${r.practice ? `<p class="mode-tag">Practice run</p>` : ""}
+      <h1 class="sr-only">Score report: ${esc(r.title)}</h1>
       <div class="big-score">${Math.round(r.percent)}%</div>
       <div class="band">${esc(r.band)}</div>
       <div class="substats">
@@ -1363,7 +1626,11 @@ function renderReport() {
     a.addEventListener("click", () => rememberUnit(a.getAttribute("data-next-case")));
   });
   const hero = $main().querySelector(".report-hero");
-  if (hero) hero.focus();
+  if (hero) {
+    try { hero.focus({ preventScroll: true }); } catch { hero.focus(); }
+  }
+  updateReviewPill();
+  announce(`Report ready. Score ${Math.round(Number(r.percent) || 0)} percent. ${r.band || ""}`.trim());
 }
 
 // ---------- keyboard shortcuts (A–D select, Enter confirm/continue) ----------
@@ -1373,6 +1640,19 @@ document.addEventListener("keydown", (e) => {
   const t = e.target;
   const tag = (t && t.tagName ? t.tagName : "").toLowerCase();
   if (tag === "input" || tag === "textarea" || tag === "select" || (t && t.isContentEditable)) return;
+
+  // Roving focus inside the answer radiogroup (WAI-ARIA radio keyboard pattern).
+  const radio = t && t.closest ? t.closest(".options[role='radiogroup']") : null;
+  if (radio && ["ArrowDown", "ArrowRight", "ArrowUp", "ArrowLeft"].includes(e.key)) {
+    const items = Array.from($main().querySelectorAll(".options .opt-btn:not([disabled])"));
+    if (items.length) {
+      e.preventDefault();
+      const cur = items.indexOf(t.closest(".opt-btn"));
+      const dir = e.key === "ArrowDown" || e.key === "ArrowRight" ? 1 : -1;
+      items[(cur + dir + items.length) % items.length].focus();
+    }
+    return;
+  }
 
   if (e.key === "Enter") {
     // Native activation on a focused choice/action button already handles Enter.
@@ -1447,13 +1727,16 @@ async function startPlay(caseId, { missedIds = null, fresh = false } = {}) {
   state.busy = false;
   state.inflight = null;
   state.animating = false;
+  state.lastAnnouncedStep = -1;
+  state.answerError = null;
   destroyViz();
   setPlayChrome(false);
+  updateReviewPill();
   state.missedIds = missedIds || null;
   state.practice = !!missedIds;
   rememberUnit(caseId);
   syncUrl(missedIds ? `/play/${caseId}?missed=1` : `/play/${caseId}`);
-  $main().innerHTML = `<div class="loading">Loading case…</div>`;
+  $main().innerHTML = `<div class="loading" role="status">Loading case…</div>`;
   try {
     const data = await api(`/api/cases/${caseId}`);
     state.caseData = data;
@@ -1488,9 +1771,51 @@ async function startPlay(caseId, { missedIds = null, fresh = false } = {}) {
     renderPlay();
   } catch (err) {
     setPlayChrome(false);
-    $main().innerHTML = `<div class="error">${esc(err.message)}
-      <div class="btn-row" style="justify-content:center"><a class="btn btn-primary" href="${DSDS_BASE}/" data-nav="home">Home</a></div></div>`;
+    $main().innerHTML = `<div class="state-box state-error" role="alert">
+      <h2>Could not load this case</h2>
+      <p>${esc(err.message || "The case request failed.")}</p>
+      <div class="state-actions">
+        <button class="btn btn-primary" type="button" data-action="retry-play">Retry</button>
+        <a class="btn btn-ghost" href="${DSDS_BASE}/" data-nav="home">Home</a>
+      </div>
+    </div>`;
+    const retryBtn = $main().querySelector("[data-action='retry-play']");
+    if (retryBtn) retryBtn.addEventListener("click", () => startPlay(caseId, { missedIds, fresh: true }));
+    if (retryBtn) retryBtn.focus();
   }
+}
+
+let homeRequestSeq = 0;
+
+async function loadHome() {
+  const seq = ++homeRequestSeq;
+  state.view = "home";
+  setPlayChrome(false);
+  updatePill();
+  updateReviewPill();
+  renderHomeSkeleton();
+  // Review queue is best-effort: it can fail without breaking the case list.
+  const reviewPromise = loadReview();
+  let casesRes;
+  try {
+    casesRes = { ok: true, value: await api("/api/cases") };
+  } catch (err) {
+    casesRes = { ok: false, reason: err };
+  }
+  await Promise.allSettled([reviewPromise]);
+  if (seq !== homeRequestSeq) return;
+  updateReviewPill();
+  if (!casesRes.ok) {
+    renderHomeError(casesRes.reason);
+    return;
+  }
+  const cases = (casesRes.value && casesRes.value.cases) || [];
+  state.cases = cases;
+  if (!cases.length) {
+    renderHomeEmpty();
+    return;
+  }
+  renderHome();
 }
 
 async function boot() {
@@ -1506,16 +1831,7 @@ async function boot() {
     await startPlay(r.caseId, { missedIds });
     return;
   }
-  state.view = "home";
-  setPlayChrome(false);
-  $main().innerHTML = `<div class="loading">Loading cases…</div>`;
-  try {
-    const data = await api("/api/cases");
-    state.cases = data.cases || [];
-    renderHome();
-  } catch (err) {
-    $main().innerHTML = `<div class="error">API error: ${esc(err.message)}</div>`;
-  }
+  await loadHome();
 }
 
 boot();

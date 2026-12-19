@@ -17,20 +17,28 @@
 <link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&family=Outfit:wght@400;500;600;700&family=Fredoka:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
 </head>
 <body>
+  <a class="skip-link" href="#main">Skip to content</a>
   <div class="ambient" aria-hidden="true"><span></span><span></span></div>
   <div class="bg-grid" aria-hidden="true"></div>
   <div id="app">
     <header class="topbar">
       <a href="/" class="brand" data-nav="home">
-        <span class="brand-mark">DSDS</span>
+        <span class="brand-mark" aria-hidden="true">DSDS</span>
         <span class="brand-text">Data Structure Design Studio</span>
       </a>
+      <nav class="topnav" aria-label="Primary">
+        <a class="topnav-link" href="/" data-nav="home">Home</a>
+        <a class="pill review-pill" id="review-pill" href="#review" hidden>
+          Review <b class="review-count" id="review-count">0</b>
+        </a>
+      </nav>
       <div class="topbar-right">
         <span class="pill" id="score-pill" hidden></span>
       </div>
     </header>
-    <main id="main"></main>
-    <div id="sr-live" class="sr-only" aria-live="polite" role="status"></div>
+    <main id="main" tabindex="-1"></main>
+    <div id="sr-live" class="sr-only" role="status" aria-live="polite" aria-atomic="true"></div>
+    <div id="sr-progress" class="sr-only" role="status" aria-live="polite" aria-atomic="true"></div>
     <footer class="foot">
       Problem → Constraints → Choice → Score → Learn
     </footer>
