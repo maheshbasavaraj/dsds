@@ -730,3 +730,109 @@ body::before{content:"";position:fixed;inset:0;z-index:0;pointer-events:none;
 .pill.good{color:#0d8a6b}
 .pill.mid{color:#b9791a}
 .pill.low{color:#c9483a}
+
+/* ============================================================
+   MARIO PIXEL THEME (override)
+   ============================================================ */
+:root{
+  --bg:#5c94fc; --bg-elev:#fffaf0; --bg-card:#fffaf0; --bg-hover:#fff6d4;
+  --border:#d8c9a8; --text:#1a1208; --muted:#5a4a33;
+  --accent:#e52521; --accent-dim:#f0b400;
+  --shadow:0 7px 0 rgba(0,0,0,.2);
+  --radius:12px;
+  --font:"Outfit",system-ui,sans-serif;
+}
+html,body{background:#5c94fc}
+body{background-image:none}
+body::before{display:none}
+body{position:relative}
+body::after{
+  content:"";position:absolute;left:0;right:0;bottom:0;height:26px;z-index:3;pointer-events:none;
+  background:
+    linear-gradient(180deg,#48b83a 0 7px,#2f8a26 7px 11px,transparent 11px),
+    repeating-linear-gradient(90deg,#e39b2a 0 30px,#b8741a 30px 34px);
+  border-top:2px solid #2f7d1f;
+}
+.ambient,.bg-grid{display:none}
+#app{padding-bottom:3rem}
+
+.topbar{
+  background:#fffaf0;border:3px solid #d8c9a8;border-radius:12px;
+  box-shadow:0 6px 0 rgba(0,0,0,.2);padding:0.7rem 1rem;margin-top:1.1rem;
+  backdrop-filter:none;left:0;right:0;
+}
+.brand-mark{
+  background:linear-gradient(160deg,#ffe04a,#fbd000);color:#7a4a00;
+  border:2px solid #7a4a00;border-radius:8px;box-shadow:0 3px 0 #a87000;
+  font-family:"Press Start 2P",monospace;font-size:10px;
+}
+.brand-text{font-family:"Press Start 2P",monospace;font-weight:400;font-size:12px;color:#1a1208;line-height:1.5}
+.pill{background:#fff;border:2px solid #d8c9a8;border-radius:10px;
+  font-family:"Press Start 2P",monospace;font-size:9px}
+
+.hero h1{font-family:"Press Start 2P",monospace;font-weight:400;color:#fff;
+  text-shadow:3px 3px 0 #1b3d9c;line-height:1.6;letter-spacing:0;font-size:clamp(1.35rem,3.6vw,2.2rem)}
+.hero h1 em{background:none;-webkit-text-fill-color:#ffe04a;color:#ffe04a;text-shadow:3px 3px 0 #7a4a00}
+.hero p{color:#eaf4ff;font-weight:500;text-shadow:1px 1px 0 rgba(0,0,0,.25)}
+.eyebrow,.hero .eyebrow{font-family:"Press Start 2P",monospace;font-size:9px;color:#fff;letter-spacing:.04em;
+  text-shadow:2px 2px 0 rgba(0,0,0,.35)}
+.hero p strong{color:#ffe04a}
+.case-card .go.is-next-go{color:#5a3200!important;background:linear-gradient(160deg,#ffe04a,#fbd000 55%,#eab800)!important;
+  border:3px solid #7a4a00!important;box-shadow:0 4px 0 #a87000;font-family:"Press Start 2P",monospace;font-size:8px;
+  border-radius:8px!important;padding:6px 10px!important}
+.track-label{font-family:"Press Start 2P",monospace;font-size:9px;color:#fff;letter-spacing:.04em;
+  text-shadow:2px 2px 0 rgba(0,0,0,.35)}
+.track-chip{background:#fffaf0;border:3px solid #d8c9a8;border-radius:10px;color:#5a4a33;
+  box-shadow:0 4px 0 rgba(0,0,0,.15);font-weight:700}
+.track-chip b{border-radius:5px;color:#fff}
+.track-chip.next{border-color:#7a4a00;box-shadow:0 5px 0 #a87000;color:#1a1208}
+.track-chip.done{border-color:#2f8a26;color:#1a1208}
+
+.progress-panel,.panel,.case-card,.description section{
+  background:#fffaf0;border:3px solid #d8c9a8;box-shadow:var(--shadow);border-radius:12px;
+}
+.progress-panel:hover,.case-card:hover{border-color:#c9a44a;box-shadow:0 10px 0 rgba(0,0,0,.2);transform:translateY(-3px)}
+.pp-ring .val{filter:none;stroke:#e52521}
+.pp-ring .trk{stroke:rgba(60,40,10,.12)}
+.pp-ring b,.pp-txt h3{color:#1a1208}
+.pp-txt h3,.case-card h2,.panel h2{font-family:"Press Start 2P",monospace;font-weight:400;line-height:1.5}
+.case-card h2{font-size:1rem}
+.case-card .blurb{color:#5a4a33}
+.case-card .stats{color:#b04a00;font-family:"Press Start 2P",monospace;font-size:9px}
+.case-card::before{width:6px;background:hsl(var(--uh,205) 80% 50%)}
+.constraint-box{background:#fff;border-left:4px solid #e52521;border-radius:0 10px 10px 0}
+.constraint-box strong{color:#b04a00;font-family:"Press Start 2P",monospace;font-size:8px}
+.ops-list .name{color:#1b3d9c;font-weight:600}
+.opt-btn{background:#fff;border:3px solid #d8c9a8;border-radius:10px;color:#2c2214;font-weight:600}
+.opt-btn:hover:not(:disabled){border-color:#c9a44a;background:#fffdf0}
+.opt-key{background:#f6f0dc;border:2px solid #d8c9a8;border-radius:6px;
+  font-family:"Press Start 2P",monospace;font-size:10px;color:#5a4a33}
+.opt-btn.selected{border-color:#f0b400;box-shadow:0 0 0 2px rgba(251,208,0,.4)}
+.feedback{background:#fff;border:3px solid #d8c9a8;border-radius:10px}
+.code-block{background:#fff;border:3px solid #d8c9a8;border-radius:10px;color:#2c2214}
+.tag{background:#fff;border:2px solid #d8c9a8;border-radius:6px;font-family:"JetBrains Mono",monospace}
+.btn{border-radius:10px;font-family:"Press Start 2P",monospace;font-weight:400;font-size:10px;
+  text-shadow:none;border:3px solid transparent}
+.btn-primary{background:linear-gradient(160deg,#ffe04a,#fbd000 55%,#eab800);color:#5a3200;
+  border-color:#7a4a00;box-shadow:0 5px 0 #a87000}
+.btn-primary:hover{transform:translateY(-2px);box-shadow:0 8px 0 #a87000;opacity:1}
+.btn-ghost{background:#fff;color:#3c2f1c;border:3px solid #d8c9a8}
+.unit-badge{font-family:"Press Start 2P",monospace;font-size:8px;color:#b04a00;
+  border:2px solid #e8c9a0;background:#fff4e6;border-radius:6px}
+.big-score{background:none;-webkit-text-fill-color:#ffe04a;color:#ffe04a;text-shadow:0 3px 0 #1b3d9c}
+.foot{color:#f0f7ff;border-top:2px solid rgba(255,255,255,.4)}
+.progress-bar{background:#fff;border:3px solid #d8c9a8}
+.best-path{background:#fff;border:2px solid #d8c9a8}
+
+/* readability pass — dark ink on sky */
+.lead,.hero .muted,.hero p,.kicker,.eyebrow,.hero .eyebrow,.track-label,
+.section-title,.resultline,.toolbar-label,footer,.back,.hero h2,.hero .sub{
+  color:#0c1f47!important;text-shadow:0 1px 0 rgba(255,255,255,.35)!important;
+}
+.hero p strong,.hero .muted strong{color:#8a1400!important;text-shadow:none!important}
+.section-title b{color:#7a1200!important}
+.section-title::after{background:rgba(12,31,71,.35)!important}
+.kicker .live{background:#ffe04a;box-shadow:0 0 0 3px rgba(12,31,71,.18)}
+footer{border-top-color:rgba(12,31,71,.35)!important}
+footer a{color:#7a1200!important}
+.back{text-decoration:underline}
