@@ -33,6 +33,7 @@ APP_JS = STATIC / "app.js"
 STYLES = STATIC / "styles.css"
 INDEX = STATIC / "index.html"
 VIZ_CSS = STATIC / "viz.css"
+THEME_CSS = STATIC / "arcade-theme.css"
 
 client = TestClient(app)
 
@@ -205,13 +206,13 @@ def test_viz_panel_mounts_window_dsdsviz_and_renders_the_decision_spec():
     assert 'id="viz-panel"' in card and "vizSpecOf(decision)" in card
     mount = _fn(js, "mountViz")
     assert "const api = window.DSDSViz;" in mount
-    assert "const inst = api.create(host);" in mount
+    assert "const inst = api.create(host, { speed: 0.85 });" in mount
     assert "inst.render(spec);" in mount
     assert "state.vizInstance = inst;" in mount
     assert 'host.classList.add("has-viz");' in mount
     demo_mount = _fn(js, "mountDemoViz")
     assert "const api = window.DSDSViz;" in demo_mount
-    assert "const inst = api.create(host);" in demo_mount
+    assert "const inst = api.create(host, { speed: 0.62 });" in demo_mount
     assert "inst.render(spec);" in demo_mount
     assert "state.vizInstance = inst;" in demo_mount
     render_play = _fn(js, "renderPlay")
@@ -491,33 +492,42 @@ def test_every_decision_payload_carries_the_fields_the_screen_reads():
 
 
 # ------------------------------------------------------------- theme kept
-def test_calm_design_tokens_and_spa_still_intact():
+def test_arcade_theme_tokens_and_spa_still_intact():
     css = _read(STYLES)
+    theme = _read(THEME_CSS)
     html = _read(INDEX)
     js = _read(APP_JS)
-    # one paper canvas, one ink, one accent, feedback colours only for right/wrong
+    # the light base theme is still in styles.css; the arcade theme layer must win over it
+    for token in ("--bg: #f7f6f2", "--surface: #ffffff", "--ink: #0c1f47", "--accent: #1463d6"):
+        assert token in css, f"base design token {token!r} disappeared"
     for token in (
-        "--bg: #f7f6f2",
-        "--surface: #ffffff",
-        "--ink: #0c1f47",
-        "--muted: #5b6478",
-        "--accent: #1463d6",
-        "--accent-hover: #0f4aa3",
-        "--good: #0a7d5a",
-        "--warn: #8a5a00",
-        "--bad: #b3261e",
+        "--bg: #141210",
+        "--surface: #1E1B18",
+        "--surface-2: #2A2520",
+        "--ink: #E6DFD3",
+        "--muted: #A69B8C",
+        "--accent: #D4A359",
+        "--accent-hover: #EBC68C",
+        "--good: #93B18E",
+        "--warn: #E0B060",
+        "--bad: #E58A76",
     ):
-        assert token in css, f"design token {token!r} disappeared"
-    # decorative layers remain in the DOM but are invisible
-    assert ".ambient, .bg-grid { display: none; }" in css
+        assert token in theme, f"arcade theme token {token!r} missing"
+    # the theme layer loads last (after styles + viz) and the page reports the arcade theme colour
+    assert 'href="/dsds/static/styles.css"' in html
+    assert 'href="/dsds/static/viz.css"' in html
+    assert 'href="/dsds/static/arcade-theme.css"' in html
+    assert html.index("styles.css") < html.index("viz.css") < html.index("arcade-theme.css")
+    assert '<meta name="theme-color" content="#141210" />' in html
+    # decorative layers remain in the DOM (the theme layer hides them)
     assert '<div class="ambient" aria-hidden="true">' in html
     assert '<div class="bg-grid" aria-hidden="true"></div>' in html
-    # the loud Mario palette now lives only inside the self-contained visualizer
+    # the old Mario palette is gone from both the page theme and the visualizer
     for color in ("#5c94fc", "#fffaf0", "#fbd000"):
-        assert color not in css, f"visualizer colour {color} leaked back into the page theme"
-        assert color in _read(VIZ_CSS)
-    assert "Press+Start+2P" in html
+        assert color not in theme, f"Mario colour {color} leaked into the arcade theme"
+        assert color not in _read(VIZ_CSS), f"Mario colour {color} leaked into the visualizer"
     assert "Press Start 2P" in _read(VIZ_CSS)
-    assert "DM+Sans" in html and "Outfit" in html
+    assert "fonts.css" in html
+    assert "VT323" in theme and "Press Start 2P" in theme
     assert "history.pushState" in js
     assert 'data-nav="home"' in js

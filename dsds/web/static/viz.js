@@ -44,7 +44,7 @@
   var DEFAULT_BUCKETS = 5;
 
   // Animation timings in ms at speed 1 (scaled by options.speed).
-  var T = { beat: 340, grow: 560, leave: 420, settle: 380, morph: 560, pointers: 380, pulse: 950 };
+  var T = { beat: 180, grow: 450, leave: 340, settle: 290, morph: 430, pointers: 290, pulse: 760 };
 
   var uid = 0;
 

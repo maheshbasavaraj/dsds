@@ -708,6 +708,10 @@ function destroyViz() {
     } catch { /* viz is best-effort */ }
   }
   state.vizInstance = null;
+  if (state.vizMo) {
+    try { state.vizMo.disconnect(); } catch { /* noop */ }
+    state.vizMo = null;
+  }
   const host = document.getElementById("viz-panel");
   if (host && host.__vizRO) {
     try { host.__vizRO.disconnect(); } catch { /* noop */ }
@@ -764,7 +768,7 @@ function mountViz(decision) {
     return;
   }
   try {
-    const inst = api.create(host);
+    const inst = api.create(host, { speed: 0.85 });
     if (!inst || typeof inst.render !== "function") throw new Error("viz instance has no render()");
     inst.render(spec);
     state.vizInstance = inst;
@@ -894,6 +898,11 @@ function playHeaderHtml(decNo, total, done, pct, compact) {
     </div>`;
 }
 
+/** "linked_list" -> "linked list" for narration copy. */
+function prettyStructure(name) {
+  return String(name || "structure").replace(/_/g, " ");
+}
+
 /** Short verdict line for the demo caption. */
 function shortVerdict(graded) {
   if (!graded) return "Result";
@@ -929,6 +938,10 @@ function renderDemo(decision, { decNo, total, done, pct }) {
     ? `<span class="viz-live" data-viz-live><b data-live-n data-live-to="${ops}">${ops}</b> ${esc(opsUnit(ops, costUnit(decision)))}</span>`
     : "";
   const why = demoWhy(graded);
+  const opts = Array.isArray(decision.options) ? decision.options : [];
+  const chosen = opts.find((o) => o && o.key === key);
+  const chosenText = chosen && chosen.text ? chosen.text : "";
+  const structureLabel = prettyStructure(spec && spec.structure);
   const bestLine = !graded.is_best && graded.best_text
     ? `<p class="demo-best"><span class="best-label">Best:</span> <b>${esc(graded.best_key)}</b> — ${esc(graded.best_text)}</p>`
     : "";
@@ -942,6 +955,8 @@ function renderDemo(decision, { decNo, total, done, pct }) {
   return `
     <div class="demo-shell" data-demo="${esc(decision.id)}" data-demo-key="${esc(key || "")}">
       ${playHeaderHtml(decNo, total, done, pct, true)}
+      ${chosenText ? `<p class="demo-ask"><span class="ask-key" aria-hidden="true">${esc(key || "?")}</span>You chose: <b>${esc(chosenText)}</b></p>` : ""}
+      <p class="demo-narration" data-demo-narration aria-hidden="true">Watch what happens to the ${esc(structureLabel)}…</p>
       <div class="demo-stage" data-viz-stage aria-label="Animated structure demo">
         <p class="sr-only viz-alt" id="viz-state-text">${esc(vizSummary(decision))}</p>
         <div id="viz-panel" class="demo-viz" aria-hidden="true"></div>
@@ -953,14 +968,33 @@ function renderDemo(decision, { decNo, total, done, pct }) {
           <span class="demo-verdict">${esc(shortVerdict(graded))}</span>
           ${live}
         </div>
-        ${why ? `<p class="demo-why"><span class="why-label">Why:</span> ${esc(why)}</p>` : ""}
+        ${why ? `<p class="demo-why"><span class="why-label">Key idea:</span> ${esc(why)}</p>` : ""}
         ${bestLine}
         ${more.length ? `<details class="demo-more"><summary>More detail</summary>${more.join("")}</details>` : ""}
       </section>
       <div class="demo-actions">
+        <button class="btn btn-ghost btn-lg" type="button" data-action="replay-demo">↻ Watch again</button>
         <button class="btn btn-primary btn-lg" type="button" data-action="next-after-grade">Continue →</button>
       </div>
     </div>`;
+}
+
+/** Mirror the visualizer's live status into the big "what is happening" line. */
+function watchDemoNarration(host) {
+  const line = $main().querySelector("[data-demo-narration]");
+  if (!host || !line || typeof MutationObserver !== "function") return;
+  const sync = () => {
+    const st = host.querySelector(".dsds-viz__status");
+    const txt = st && st.textContent ? st.textContent.trim() : "";
+    const done = !!host.querySelector(".dsds-viz.is-done");
+    // Once the run finished, app.js writes the plain-English closing line; keep it.
+    if (txt && !(done && line.classList.contains("is-done"))) line.textContent = txt;
+    line.classList.toggle("is-done", done);
+  };
+  const mo = new MutationObserver(sync);
+  mo.observe(host, { childList: true, subtree: true, characterData: true });
+  state.vizMo = mo;
+  sync();
 }
 
 /** Mount a fresh visualizer inside the demo stage and return the instance (or null). */
@@ -971,7 +1005,7 @@ function mountDemoViz(decision) {
   const api = window.DSDSViz;
   if (!spec || !api || typeof api.create !== "function") return null;
   try {
-    const inst = api.create(host);
+    const inst = api.create(host, { speed: 0.62 });
     if (!inst || typeof inst.render !== "function") throw new Error("viz instance has no render()");
     inst.render(spec);
     state.vizInstance = inst;
@@ -1007,6 +1041,7 @@ function renderPlay() {
     updateReviewPill();
     const inst = mountDemoViz(decision);
     wirePlayHandlers(step);
+    watchDemoNarration(document.getElementById("viz-panel"));
     if (!inst) {
       // No viz spec / engine: the caption alone is the clean result card.
       const stage = $main().querySelector("[data-viz-stage]");
@@ -1292,6 +1327,19 @@ function wirePlayHandlers(step) {
     btn.addEventListener("click", advance);
   });
 
+  $main().querySelectorAll("[data-action='replay-demo']").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      const decision = step && step.decision ? step.decision : null;
+      if (!decision || state.animating) return;
+      const line = $main().querySelector("[data-demo-narration]");
+      if (line) {
+        line.classList.remove("is-done");
+        line.textContent = "Watch what happens again…";
+      }
+      playGradeAnim(decision, state.selectedKey);
+    });
+  });
+
   $main().querySelectorAll("[data-choice]").forEach((btn) => {
     btn.addEventListener("click", async () => {
       // Ignore every click once a grade is in flight or on screen.
@@ -1405,6 +1453,18 @@ async function playGradeAnim(decision, key) {
           outcome.items.length === 1 ? "" : "s"
         }: ${outcome.items.join(", ")}.`
       );
+    }
+    const line = $main().querySelector("[data-demo-narration]");
+    if (line && spec) {
+      const before = Array.isArray(spec.items) ? spec.items.length : 0;
+      const changedNow = outcome && Array.isArray(outcome.items) && outcome.items.length !== before;
+      const label = prettyStructure(spec.structure);
+      line.textContent = !outcome
+        ? `Done — nothing changes in the ${label}.`
+        : changedNow
+        ? `Done — the ${label} now holds ${outcome.items.length} item${outcome.items.length === 1 ? "" : "s"}.`
+        : `Done — this choice leaves the ${label} unchanged.`;
+      line.classList.add("is-done");
     }
     announce(`Showing the result of option ${key}.`);
   } catch { /* animation is best-effort; the graded state is already on screen */ }

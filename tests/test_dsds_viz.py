@@ -121,9 +121,9 @@ def test_viz_js_has_no_framework_or_network_dependencies():
     assert "require(" not in src, "no runtime require() calls in viz.js"
 
 
-def test_viz_css_matches_mario_palette():
+def test_viz_css_matches_arcade_palette():
     css = _read(VIZ_CSS)
-    for token in ("#5c94fc", "#fffaf0", "#fbd000", "#0c1f47", "Press Start 2P"):
+    for token in ("#141210", "#1e1b18", "#2a2520", "#d4a359", "#e6dfd3", "#5c5346", "Press Start 2P"):
         assert token.lower() in css.lower(), f"viz.css missing theme token {token}"
     assert ".dsds-viz.is-pulsing" in css, "pulse animation rule for missing outcomes missing"
     assert "prefers-reduced-motion" in css, "viz.css should respect reduced-motion"

@@ -26,6 +26,7 @@ ROOT = Path(__file__).resolve().parents[1]
 STATIC = ROOT / "dsds" / "web" / "static"
 APP_JS = STATIC / "app.js"
 STYLES = STATIC / "styles.css"
+THEME_CSS = STATIC / "arcade-theme.css"
 INDEX = STATIC / "index.html"
 
 client = TestClient(app)
@@ -41,7 +42,8 @@ def _read(path: Path) -> str:
 
 
 def _css() -> str:
-    return _read(STYLES)
+    """Everything the page ships: the base sheet plus the arcade theme layer."""
+    return _read(STYLES) + "\n" + _read(THEME_CSS)
 
 
 def _js() -> str:
@@ -130,6 +132,9 @@ def test_focus_visible_ring_and_no_bare_outline_removal():
     assert "main:focus-visible { outline: 3px solid #0c1f47" in css
     assert "outline:none" not in css.replace(" ", "")
     assert "outline: none" not in css
+    # the arcade theme layer keeps the same 3px ring, in ochre-hi on the dark cabinet
+    assert "outline: 3px solid #EBC68C" in css
+    assert "outline-offset: 2px" in css
 
 
 # ---------------------------------------------------------------- 25: type + contrast
@@ -172,6 +177,24 @@ def test_contrast_repairs_meet_aa_against_real_backgrounds():
         ("#b3261e", "#fdeceb"),  # bad text on bad-soft
         ("#7a1a14", "#fdeceb"),  # answer-error detail on bad-soft
         ("#5b6478", "#f1efe9"),  # muted on surface-2
+        # Kernel Arcade theme layer (arcade-theme.css)
+        ("#E6DFD3", "#141210"),  # ink on cabinet
+        ("#E6DFD3", "#1E1B18"),  # ink on panel
+        ("#E6DFD3", "#2A2520"),  # ink on panel-2
+        ("#A69B8C", "#141210"),  # muted on cabinet
+        ("#A69B8C", "#1E1B18"),  # muted on panel
+        ("#A69B8C", "#2A2520"),  # muted on panel-2
+        ("#D4A359", "#1E1B18"),  # ochre accent on panel
+        ("#D4A359", "#141210"),  # ochre accent on cabinet
+        ("#EBC68C", "#1E1B18"),  # accent hover on panel
+        ("#17130D", "#D4A359"),  # primary button label on ochre
+        ("#93B18E", "#1E1B18"),  # good on panel
+        ("#B4D0AE", "#1F2A1D"),  # good-ink on good-soft
+        ("#E58A76", "#1E1B18"),  # bad on panel
+        ("#E58A76", "#33201C"),  # bad on bad-soft
+        ("#E0B060", "#1E1B18"),  # warn on panel
+        ("#8F8371", "#141210"),  # dim-2 footer on cabinet
+        ("#EBC68C", "#1E1B18"),  # focus ring on panel
     ]
     for fg, bg in pairs:
         ratio = _contrast(fg, bg)

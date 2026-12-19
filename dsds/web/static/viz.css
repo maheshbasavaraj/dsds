@@ -1,22 +1,23 @@
 /* ============================================================
-   DSDS Visualizer — Mario pixel theme
-   Sky #5c94fc · cream #fffaf0 · yellow #fbd000 · ink #0c1f47
+   DSDS Visualizer — Kernel Arcade theme
+   Cabinet #141210 · panel #1E1B18 · cell #2A2520 · line #5C5346
+   ink #E6DFD3 · ochre #D4A359 · hi #EBC68C · terra/sage accents.
    Press Start 2P for labels, JetBrains Mono for status text.
    Self-contained: only .dsds-viz* selectors, no external assets.
    ============================================================ */
 
 .dsds-viz {
-  --dv-sky: #5c94fc;
-  --dv-cream: #fffaf0;
-  --dv-yellow: #fbd000;
-  --dv-yellow-hi: #ffe04a;
-  --dv-ink: #0c1f47;
-  --dv-brown: #7a4a00;
-  --dv-brown-lt: #a87000;
-  --dv-line: #d8c9a8;
-  --dv-muted: #5a4a33;
-  --dv-red: #e52521;
-  --dv-green: #2f8a26;
+  --dv-sky: #1b1815;
+  --dv-cream: #2a2520;
+  --dv-yellow: #d4a359;
+  --dv-yellow-hi: #ebc68c;
+  --dv-ink: #e6dfd3;
+  --dv-brown: #d4a359;
+  --dv-brown-lt: #0a0908;
+  --dv-line: #5c5346;
+  --dv-muted: #a69b8c;
+  --dv-red: #e58a76;
+  --dv-green: #93b18e;
 
   position: relative;
   box-sizing: border-box;
@@ -26,10 +27,10 @@
   flex-direction: column;
   gap: 8px;
   padding: 10px 12px;
-  background: var(--dv-cream);
-  border: 3px solid var(--dv-line);
-  border-radius: 12px;
-  box-shadow: 0 5px 0 rgba(0, 0, 0, .18);
+  background: #1e1b18;
+  border: 1px solid var(--dv-line);
+  border-radius: 0;
+  box-shadow: 0 0 28px rgba(212, 163, 89, .08);
   color: var(--dv-ink);
   font-family: "JetBrains Mono", ui-monospace, SFMono-Regular, Consolas, monospace;
   font-size: 12px;
@@ -41,8 +42,8 @@
 .dsds-viz *::before,
 .dsds-viz *::after { box-sizing: border-box; }
 
-.dsds-viz.is-playing { border-color: #c9a44a; }
-.dsds-viz.is-done { border-color: #7bb661; }
+.dsds-viz.is-playing { border-color: var(--dv-yellow); }
+.dsds-viz.is-done { border-color: var(--dv-green); }
 
 /* ---------------------------------------------------------- header */
 
@@ -55,21 +56,21 @@
 }
 .dsds-viz__tag {
   font-family: "Press Start 2P", monospace;
-  font-size: 8px;
+  font-size: 9px;
   line-height: 1;
   letter-spacing: .02em;
-  color: #5a3200;
-  background: linear-gradient(160deg, var(--dv-yellow-hi), var(--dv-yellow) 55%, #eab800);
-  border: 2px solid var(--dv-brown);
-  border-radius: 6px;
+  color: #17130d;
+  background: linear-gradient(160deg, var(--dv-yellow-hi), var(--dv-yellow) 60%, #c4924a);
+  border: 1px solid var(--dv-brown-lt);
+  border-radius: 0;
   padding: 5px 6px;
   box-shadow: 0 2px 0 var(--dv-brown-lt);
   white-space: nowrap;
 }
 .dsds-viz__op {
   font-family: "Press Start 2P", monospace;
-  font-size: 8px;
-  line-height: 1.5;
+  font-size: 9px;
+  line-height: 1.6;
   color: var(--dv-ink);
   overflow-wrap: anywhere;
 }
@@ -79,12 +80,12 @@
   font-family: "Press Start 2P", monospace;
   font-size: 7px;
   line-height: 1;
-  padding: 4px 5px;
-  border-radius: 6px;
+  padding: 4px 6px;
+  border-radius: 0;
   white-space: nowrap;
 }
-.dsds-viz__n { background: #fff; border: 2px solid var(--dv-line); color: var(--dv-muted); }
-.dsds-viz__cost { background: #fff4e6; border: 2px solid #e8c9a0; color: #b04a00; }
+.dsds-viz__n { background: #141210; border: 1px solid var(--dv-line); color: var(--dv-muted); }
+.dsds-viz__cost { background: #2c2519; border: 1px solid rgba(212, 163, 89, .5); color: #ebc68c; }
 
 /* ---------------------------------------------------------- stage (sky) */
 
@@ -100,19 +101,18 @@
   overflow-y: hidden;
   background-color: var(--dv-sky);
   background-image:
-    radial-gradient(rgba(255, 255, 255, .17) 1.5px, transparent 2px),
-    linear-gradient(180deg, #6fa6ff 0%, #5c94fc 55%, #548ae8 100%);
+    radial-gradient(rgba(230, 223, 211, .07) 1px, transparent 2px),
+    radial-gradient(ellipse 90% 80% at 50% 0%, #2a2520 0%, #1b1815 62%, #141210 100%);
   background-size: 14px 14px, 100% 100%;
-  border: 3px solid #1b3d9c;
-  border-radius: 10px;
-  box-shadow: inset 0 -4px 0 rgba(12, 31, 71, .18);
+  border: 1px solid var(--dv-line);
+  border-radius: 0;
+  box-shadow: inset 0 0 44px rgba(0, 0, 0, .5);
 }
 
 .dsds-viz__blank {
   font-family: "JetBrains Mono", monospace;
-  font-size: 11px;
-  color: var(--dv-cream);
-  opacity: .92;
+  font-size: 12px;
+  color: var(--dv-muted);
   padding: 12px 6px;
   text-align: center;
 }
@@ -138,9 +138,8 @@
   font-family: "JetBrains Mono", ui-monospace, monospace;
   font-size: 10px;
   line-height: 1;
-  color: #eaf3ff;
+  color: var(--dv-muted);
   text-align: center;
-  text-shadow: 0 1px 0 rgba(12, 31, 71, .45);
 }
 .dsds-viz__cell {
   position: relative;
@@ -151,9 +150,9 @@
   height: 44px;
   padding: 0 5px;
   background: var(--dv-cream);
-  border: 3px solid var(--dv-brown);
-  border-radius: 7px;
-  box-shadow: 0 4px 0 var(--dv-brown-lt);
+  border: 1px solid var(--dv-brown);
+  border-radius: 0;
+  box-shadow: 0 3px 0 var(--dv-brown-lt);
   font-family: "Press Start 2P", monospace;
   font-size: 11px;
   line-height: 1;
@@ -162,9 +161,9 @@
 }
 /* spare capacity slots (array payload with pointers.capacity > size) */
 .dsds-viz__cell--cap {
-  background: rgba(255, 250, 240, .16);
+  background: rgba(212, 163, 89, .05);
   border-style: dashed;
-  border-color: rgba(12, 31, 71, .5);
+  border-color: var(--dv-line);
   box-shadow: none;
   pointer-events: none;
 }
@@ -175,7 +174,7 @@
   max-width: 520px;
   height: 6px;
   border-radius: 4px;
-  background: repeating-linear-gradient(90deg, var(--dv-cream) 0 12px, rgba(255, 250, 240, 0) 12px 20px);
+  background: repeating-linear-gradient(90deg, var(--dv-brown) 0 12px, rgba(212, 163, 89, 0) 12px 20px);
   opacity: .8;
 }
 
@@ -188,12 +187,12 @@
   align-items: center;
   gap: 3px;
   font-family: "Press Start 2P", monospace;
-  font-size: 7.5px;
+  font-size: 8px;
   line-height: 1;
-  color: #5a3200;
+  color: #17130d;
   background: linear-gradient(160deg, var(--dv-yellow-hi), var(--dv-yellow));
-  border: 2px solid var(--dv-brown);
-  border-radius: 6px;
+  border: 1px solid var(--dv-brown-lt);
+  border-radius: 0;
   padding: 4px 5px;
   box-shadow: 0 2px 0 var(--dv-brown-lt);
   white-space: nowrap;
@@ -223,17 +222,17 @@
   border-right: 6px solid var(--dv-yellow);
 }
 .dsds-viz__ptr--stat {
-  background: #fff;
+  background: #141210;
   border-color: var(--dv-line);
   color: var(--dv-muted);
-  box-shadow: 0 2px 0 rgba(0, 0, 0, .12);
-  font-size: 7px;
+  box-shadow: 0 2px 0 var(--dv-brown-lt);
+  font-size: 8px;
 }
 .dsds-viz__ptr--ghost {
-  background: #fff;
+  background: #141210;
   border-color: var(--dv-line);
   color: var(--dv-muted);
-  box-shadow: 0 2px 0 rgba(0, 0, 0, .12);
+  box-shadow: 0 2px 0 var(--dv-brown-lt);
 }
 .dsds-viz__ghosts {
   display: flex;
@@ -258,11 +257,11 @@
   gap: 5px;
   min-width: 204px;
   padding: 10px 14px;
-  border: 3px solid var(--dv-brown);
+  border: 1px solid var(--dv-brown);
   border-top: 0;
-  border-radius: 0 0 16px 16px;
-  background: rgba(255, 250, 240, .22);
-  box-shadow: inset 0 -5px 0 rgba(12, 31, 71, .14);
+  border-radius: 0;
+  background: rgba(20, 18, 16, .55);
+  box-shadow: inset 0 -5px 0 rgba(0, 0, 0, .35);
 }
 .dsds-viz__stack-rows {
   display: flex;
@@ -281,9 +280,8 @@
 .dsds-viz__stack-pos {
   font-family: "JetBrains Mono", monospace;
   font-size: 10px;
-  color: #eaf3ff;
+  color: var(--dv-muted);
   text-align: right;
-  opacity: .9;
 }
 .dsds-viz__stack-row .dsds-viz__cell {
   width: 100%;
@@ -304,9 +302,9 @@
   width: 100%;
   height: 10px;
   margin-top: 2px;
-  border: 2px solid var(--dv-brown);
-  border-radius: 4px;
-  background: linear-gradient(180deg, #f0b400, #b8741a);
+  border: 1px solid var(--dv-brown-lt);
+  border-radius: 0;
+  background: linear-gradient(180deg, #d4a359, #8a6a3c);
 }
 
 /* ---------------------------------------------------------- SVG (linked list / heap) */
@@ -323,10 +321,12 @@
 .dsds-viz__heap-box {
   fill: var(--dv-cream);
   stroke: var(--dv-brown);
-  stroke-width: 3;
+  stroke-width: 2;
 }
 .dsds-viz__node.is-touched .dsds-viz__node-box,
-.dsds-viz__heap-node.is-touched .dsds-viz__heap-box { fill: var(--dv-yellow); }
+.dsds-viz__heap-node.is-touched .dsds-viz__heap-box { fill: var(--dv-yellow); stroke: var(--dv-yellow-hi); }
+.dsds-viz__node.is-touched .dsds-viz__node-text,
+.dsds-viz__heap-node.is-touched .dsds-viz__heap-text { fill: #17130d; }
 .dsds-viz__node-text,
 .dsds-viz__heap-text {
   font-family: "Press Start 2P", monospace;
@@ -334,7 +334,7 @@
   fill: var(--dv-ink);
 }
 .dsds-viz__heap-text { font-size: 9px; }
-.dsds-viz__node-sep { stroke: var(--dv-brown); stroke-width: 2; opacity: .55; }
+.dsds-viz__node-sep { stroke: #5c5346; stroke-width: 2; }
 .dsds-viz__node-dot { fill: var(--dv-brown); }
 .dsds-viz__link { stroke: var(--dv-brown); stroke-width: 3; stroke-linecap: round; }
 .dsds-viz__arrowhead { fill: var(--dv-brown); }
@@ -342,20 +342,20 @@
   font-family: "JetBrains Mono", monospace;
   font-size: 15px;
   font-weight: 700;
-  fill: var(--dv-cream);
+  fill: var(--dv-muted);
 }
 .dsds-viz__idx--svg {
-  fill: #eaf3ff;
+  fill: var(--dv-muted);
   font-family: "JetBrains Mono", monospace;
   font-size: 10px;
 }
 .dsds-viz__blank-text {
   font-family: "JetBrains Mono", monospace;
   font-size: 12px;
-  fill: var(--dv-cream);
+  fill: var(--dv-muted);
 }
-.dsds-viz__svgptr-box { fill: var(--dv-yellow); stroke: var(--dv-brown); stroke-width: 2; }
-.dsds-viz__svgptr-text { font-family: "Press Start 2P", monospace; font-size: 8px; fill: #5a3200; }
+.dsds-viz__svgptr-box { fill: var(--dv-yellow); stroke: var(--dv-brown-lt); stroke-width: 1.5; }
+.dsds-viz__svgptr-text { font-family: "Press Start 2P", monospace; font-size: 8px; fill: #17130d; }
 .dsds-viz__svgptr-tri { fill: var(--dv-yellow); stroke: var(--dv-brown); stroke-width: 1.5; }
 .dsds-viz__node,
 .dsds-viz__heap-node,
@@ -382,8 +382,8 @@
   min-width: 30px;
   padding: 3px 4px;
   background: var(--dv-cream);
-  border: 2px solid var(--dv-brown);
-  border-radius: 6px;
+  border: 1px solid var(--dv-brown);
+  border-radius: 0;
   box-shadow: 0 2px 0 var(--dv-brown-lt);
 }
 .dsds-viz__mirror-idx {
@@ -416,16 +416,15 @@
   gap: 6px;
   min-height: 36px;
   padding: 4px 7px;
-  background: var(--dv-cream);
-  border: 2px solid var(--dv-line);
-  border-radius: 8px;
-  box-shadow: 0 2px 0 rgba(12, 31, 71, .18);
+  background: #1b1815;
+  border: 1px solid var(--dv-line);
+  border-radius: 0;
 }
-.dsds-viz__bucket.has-touched { background: #fff7cf; border-color: #e6b800; }
+.dsds-viz__bucket.has-touched { background: #2c2519; border-color: rgba(212, 163, 89, .55); }
 .dsds-viz__bucket.is-pointed {
-  background: #ffe98a;
-  border-color: var(--dv-brown);
-  box-shadow: 0 2px 0 var(--dv-brown-lt), 0 0 0 2px rgba(255, 224, 74, .55);
+  background: #33291c;
+  border-color: var(--dv-yellow);
+  box-shadow: 0 0 0 2px rgba(212, 163, 89, .3);
 }
 .dsds-viz__bucket-idx {
   flex: 0 0 auto;
@@ -437,9 +436,9 @@
   font-family: "JetBrains Mono", monospace;
   font-size: 11px;
   color: var(--dv-muted);
-  background: #fff;
-  border: 2px solid var(--dv-line);
-  border-radius: 5px;
+  background: #141210;
+  border: 1px solid var(--dv-line);
+  border-radius: 0;
 }
 .dsds-viz__bucket-chain {
   display: flex;
@@ -454,9 +453,9 @@
   justify-content: center;
   height: 28px;
   padding: 0 6px;
-  background: #fff;
-  border: 2px solid var(--dv-brown);
-  border-radius: 6px;
+  background: var(--dv-cream);
+  border: 1px solid var(--dv-brown);
+  border-radius: 0;
   box-shadow: 0 3px 0 var(--dv-brown-lt);
   font-family: "Press Start 2P", monospace;
   font-size: 9px;
@@ -468,20 +467,19 @@
   font-family: "JetBrains Mono", monospace;
   font-size: 12px;
   font-weight: 700;
-  color: var(--dv-brown);
+  color: var(--dv-yellow);
 }
 .dsds-viz__bucket-empty {
   font-family: "JetBrains Mono", monospace;
   font-size: 12px;
-  color: #b9a888;
+  color: #7a6f5f;
   padding: 0 4px;
 }
 .dsds-viz__hash-note {
   font-family: "JetBrains Mono", monospace;
   font-size: 10px;
-  color: #eaf3ff;
+  color: var(--dv-muted);
   text-align: center;
-  opacity: .9;
 }
 
 /* ---------------------------------------------------------- touched state */
@@ -490,10 +488,11 @@
 .dsds-viz .is-touched.dsds-viz__entry,
 .dsds-viz .is-touched.dsds-viz__mirror-cell {
   background: var(--dv-yellow);
-  border-color: var(--dv-brown);
-  box-shadow: 0 4px 0 var(--dv-brown-lt), 0 0 0 3px rgba(255, 224, 74, .65);
+  border-color: var(--dv-yellow-hi);
+  color: #17130d;
+  box-shadow: 0 3px 0 var(--dv-brown-lt), 0 0 0 3px rgba(212, 163, 89, .35);
 }
-.dsds-viz .is-touched.dsds-viz__mirror-cell { box-shadow: 0 2px 0 var(--dv-brown-lt), 0 0 0 2px rgba(255, 224, 74, .6); }
+.dsds-viz .is-touched.dsds-viz__mirror-cell { box-shadow: 0 2px 0 var(--dv-brown-lt), 0 0 0 2px rgba(212, 163, 89, .3); }
 
 /* ---------------------------------------------------------- footer */
 
@@ -513,7 +512,7 @@
   color: var(--dv-muted);
   overflow-wrap: anywhere;
 }
-.dsds-viz.is-playing .dsds-viz__status { color: #7a1200; }
+.dsds-viz.is-playing .dsds-viz__status { color: var(--dv-yellow-hi); }
 
 /* ---------------------------------------------------------- motion */
 
