@@ -16,7 +16,9 @@ from dsds.cases._mcq import decision, opt, reflection
 
 
 def build() -> Case:
-    return Case(
+    from dsds.web.vizspec import linked_list_fields as F, apply_viz, cost, option_costs as oc
+
+    case = Case(
         id="ds_linked_list",
         title="Photo Album Strip",
         episode="Unit 2 · Linked lists",
@@ -27,6 +29,7 @@ def build() -> Case:
         difficulty=2,
         decision_category=DecisionCategory.SEQUENTIAL_ACCESS,
         real_world_domain="Photo album editor",
+        structure="linked_list",
         story=(
             "You build a simple photo album. Photos sit in a line: first, second, third. "
             "Users often insert a photo between two others, or remove one photo from the "
@@ -375,3 +378,111 @@ def insert_after(cur: Node, photo) -> Node:
     return n
 ''',
     )
+    photos = ["P1", "P2", "P3", "P4", "P5"]
+    viz = {
+        "ll_setup_ops": F(
+            "insert photo after current node",
+            5,
+            photos,
+            cost=cost("O(1)", 2, "links"),
+            touched=[2],
+            option_costs=oc(A=("O(1)", 2), B=("O(n)", 5), C=("O(1)", 1), D=("O(1)", 1)),
+            code=["new = Node(P6)", "new.next = cur.next", "cur.next = new"],
+            outcomes={
+                "A": {
+                    "items": ["P1", "P2", "P3", "P6", "P4", "P5"],
+                    "ops": 2,
+                    "cost": "O(1)",
+                }
+            },
+        ),
+        "ll_setup_array_pain": F(
+            "middle insert in an array shifts",
+            5,
+            photos,
+            cost=cost("O(n)", 3, "shifts"),
+            touched=[2, 3, 4],
+            option_costs=oc(A=("O(n)", 3), B=("O(1)", 0), C=("O(1)", 0), D=("O(n)", 5)),
+            code=["arr.insert(2, P6)", "# items after index 2 move right", "for i in range(n, 2, -1): arr[i] = arr[i-1]"],
+            outcomes={
+                "A": {
+                    "items": ["P1", "P2", "P6", "P3", "P4", "P5"],
+                    "ops": 3,
+                    "cost": "O(n)",
+                }
+            },
+        ),
+        "ll_s1": F(
+            "insert P6 after node P2",
+            4,
+            ["P1", "P2", "P3", "P4"],
+            cost=cost("O(1)", 2, "links"),
+            touched=[1],
+            option_costs=oc(A=("O(1)", 2), B=("O(n)", 4), C=("O(1)", 1), D=("O(1)", 1)),
+            code=["new = Node(P6)", "new.next = cur.next", "cur.next = new"],
+            outcomes={
+                "A": {
+                    "items": ["P1", "P2", "P6", "P3", "P4"],
+                    "ops": 2,
+                    "cost": "O(1)",
+                }
+            },
+        ),
+        "ll_s2": F(
+            "delete node P3 at index 2",
+            5,
+            photos,
+            cost=cost("O(1)", 1, "link"),
+            touched=[1, 2],
+            option_costs=oc(A=("O(1)", 1), B=("O(n)", 3), C=("O(1)", 1), D=("O(1)", 0)),
+            code=["prev.next = cur.next", "cur.next = None", "size -= 1"],
+            outcomes={
+                "A": {
+                    "items": ["P1", "P2", "P4", "P5"],
+                    "ops": 1,
+                    "cost": "O(1)",
+                }
+            },
+        ),
+        "ll_s3": F(
+            "walk from head to index 3",
+            6,
+            ["P1", "P2", "P3", "P4", "P5", "P6"],
+            cost=cost("O(n)", 3, "hops"),
+            touched=[0, 1, 2, 3],
+            option_costs=oc(A=("O(n)", 3), B=("O(1)", 1), C=("O(1)", 0), D=("O(1)", 0)),
+            code=["cur = head", "for step in range(3):", "    cur = cur.next"],
+            outcomes={"A": {"ops": 3, "cost": "O(n)"}},
+        ),
+        "ll_s4": F(
+            "choose primary structure for album",
+            5,
+            photos,
+            cost=cost("O(1)", 2, "links"),
+            touched=[2],
+            option_costs=oc(A=("O(1)", 2), B=("O(n)", 4), C=("O(1)", 1), D=("O(1)", 0)),
+            code=["insert_after(cur, x)  -> O(1)", "delete_after(prev)    -> O(1)", "open_by_index(i)      -> O(n)"],
+            outcomes={"A": {"ops": 2, "cost": "O(1)"}},
+        ),
+        "ll_final": F(
+            "choose linked list over array",
+            5,
+            photos,
+            cost=cost("O(1)", 2, "links"),
+            touched=[],
+            option_costs=oc(A=("O(1)", 2), B=("O(1)", 1), C=("O(1)", 1), D=("O(1)", 0)),
+            code=["# middle insert/delete at a known node", "cur.next = new        # O(1)", "# jump-to-index i     -> O(n) walk"],
+            outcomes={"A": {"ops": 2, "cost": "O(1)"}},
+        ),
+        "ll_ref_trade": F(
+            "trade index speed for local edits",
+            5,
+            photos,
+            cost=cost("O(n)", 3, "hops"),
+            touched=[2],
+            option_costs=oc(A=("O(n)", 3), B=("O(1)", 1), C=("O(1)", 0), D=("O(1)", 0)),
+            code=["# linked: insert at node O(1)", "# array:  jump to index O(1)", "# linked: jump to index O(n)"],
+            outcomes={"A": {"ops": 3, "cost": "O(n)"}},
+        ),
+    }
+    return apply_viz(case, viz)

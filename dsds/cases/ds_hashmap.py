@@ -16,7 +16,9 @@ from dsds.cases._mcq import decision, opt, reflection
 
 
 def build() -> Case:
-    return Case(
+    from dsds.web.vizspec import hashmap_fields as F, apply_viz, cost, option_costs as oc
+
+    case = Case(
         id="ds_hashmap",
         title="Student ID Lookup",
         episode="Unit 5 · Hash maps & sets",
@@ -29,6 +31,7 @@ def build() -> Case:
         decision_category=DecisionCategory.FAST_LOOKUP,
         secondary_categories=[DecisionCategory.DEDUPLICATION, DecisionCategory.FREQUENCY_COUNTING],
         real_world_domain="School office records",
+        structure="hashmap",
         story=(
             "The school office stores student records by student id (like 'S1042'). "
             "Staff type an id and need the record right away. Later they also need to "
@@ -361,3 +364,101 @@ def count_routes(forms: list[str]) -> dict[str, int]:
     return counts
 ''',
     )
+    ids = ["S1042", "S1088", "S1103", "S1177"]
+    viz = {
+        "hm_setup_key": F(
+            "lookup record by key S1103",
+            4,
+            ids,
+            cost=cost("O(1)", 1, "probe"),
+            touched=[2],
+            pointers={"bucket": 2, "size": 4},
+            option_costs=oc(A=("O(1)", 1), B=("O(1)", 1), C=("O(n)", 4), D=("O(n)", 4)),
+            code=["idx = hash('S1103') % 8", "bucket = table[idx]", "return bucket['S1103']"],
+            outcomes={"A": {"ops": 1, "cost": "O(1)"}},
+        ),
+        "hm_setup_scan": F(
+            "linear scan for key S1177",
+            4,
+            ids,
+            cost=cost("O(n)", 4, "compares"),
+            touched=[0, 1, 2, 3],
+            pointers={"bucket": 0, "size": 4},
+            option_costs=oc(A=("O(n)", 4), B=("O(1)", 1), C=("O(1)", 1), D=("O(1)", 0)),
+            code=["for sid, rec in records:", "    if sid == 'S1177': return rec", "# worst case checks all n"],
+            outcomes={"A": {"ops": 4, "cost": "O(n)"}},
+        ),
+        "hm_s1": F(
+            "insert key S1103 -> record",
+            4,
+            ids,
+            cost=cost("O(1)", 1, "probe"),
+            touched=[2],
+            pointers={"bucket": 2, "size": 4},
+            option_costs=oc(A=("O(1)", 1), B=("O(n)", 4), C=("O(1)", 1), D=("O(1)", 1)),
+            code=["students['S1103'] = record", "# hash key -> bucket", "# average O(1) insert"],
+            outcomes={"A": {"ops": 1, "cost": "O(1)"}},
+        ),
+        "hm_s2": F(
+            "id_exists('S1103')",
+            4,
+            ids,
+            cost=cost("O(1)", 1, "probe"),
+            touched=[2],
+            pointers={"bucket": 2, "size": 4},
+            option_costs=oc(A=("O(1)", 1), B=("O(n)", 4), C=("O(1)", 1), D=("O(n log n)", 6)),
+            code=["if 'S1103' in students:", "    reject_duplicate()", "# set/map membership ~ O(1)"],
+            outcomes={"A": {"ops": 1, "cost": "O(1)"}},
+        ),
+        "hm_s3": F(
+            "increment count for route R2",
+            3,
+            ["R1:2", "R2:5", "R3:1"],
+            cost=cost("O(1)", 2, "steps"),
+            touched=[1],
+            pointers={"bucket": 1, "size": 3},
+            option_costs=oc(A=("O(1)", 2), B=("O(1)", 1), C=("O(1)", 1), D=("O(1)", 1)),
+            code=["counts['R2'] = counts.get('R2', 0) + 1", "# one map update per form", "# O(n) for all forms total"],
+            outcomes={
+                "A": {
+                    "items": ["R1:2", "R2:6", "R3:1"],
+                    "ops": 2,
+                    "cost": "O(1)",
+                }
+            },
+        ),
+        "hm_s4": F(
+            "set membership vs map key->value",
+            4,
+            ids,
+            cost=cost("O(1)", 1, "probe"),
+            touched=[0],
+            pointers={"bucket": 0, "size": 4},
+            option_costs=oc(A=("O(1)", 1), B=("O(1)", 0), C=("O(1)", 1), D=("O(1)", 0)),
+            code=["seen = set()          # yes/no", "students = {}         # key -> record", "if sid in seen: ..."],
+            outcomes={"A": {"ops": 1, "cost": "O(1)"}},
+        ),
+        "hm_final": F(
+            "choose hashing family for the office",
+            4,
+            ids,
+            cost=cost("O(1)", 1, "probe"),
+            touched=[],
+            pointers={"bucket": 0, "size": 4},
+            option_costs=oc(A=("O(1)", 1), B=("O(n)", 4), C=("O(1)", 1), D=("O(n log n)", 8)),
+            code=["students[sid] = record      # get/add", "sid in students             # exists", "counts[code] += 1           # count"],
+            outcomes={"A": {"ops": 1, "cost": "O(1)"}},
+        ),
+        "hm_ref_array": F(
+            "dense index vs arbitrary key lookup",
+            4,
+            ids,
+            cost=cost("O(1)", 1, "probe"),
+            touched=[2],
+            pointers={"bucket": 2, "size": 4},
+            option_costs=oc(A=("O(1)", 1), B=("O(1)", 0), C=("O(1)", 0), D=("O(n)", 4)),
+            code=["marks[i]            # dense index O(1)", "students['S1103']   # key lookup O(1)*", "# pick structure by key shape"],
+            outcomes={"A": {"ops": 1, "cost": "O(1)"}},
+        ),
+    }
+    return apply_viz(case, viz)

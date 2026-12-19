@@ -16,7 +16,9 @@ from dsds.cases._mcq import decision, opt, reflection
 
 
 def build() -> Case:
-    return Case(
+    from dsds.web.vizspec import queue_fields as F, apply_viz, cost, option_costs as oc
+
+    case = Case(
         id="ds_queue",
         title="Printer Waiting Line",
         episode="Unit 4 · Queues",
@@ -28,6 +30,7 @@ def build() -> Case:
         decision_category=DecisionCategory.SCHEDULING,
         secondary_categories=[DecisionCategory.SEQUENTIAL_ACCESS],
         real_world_domain="School printer queue",
+        structure="queue",
         story=(
             "The computer lab has one shared printer. Students send print jobs. "
             "The fair rule is simple: the job that arrived first should print first. "
@@ -350,3 +353,112 @@ def serve_next() -> str | None:
     return printer_line.popleft()
 ''',
     )
+    jobs = ["JobA", "JobB", "JobC"]
+    viz = {
+        "qu_setup_fair": F(
+            "serve front job",
+            3,
+            jobs,
+            cost=cost("O(1)", 1, "dequeue"),
+            touched=[0],
+            option_costs=oc(A=("O(1)", 1), B=("O(1)", 1), C=("O(1)", 1), D=("O(n)", 3)),
+            code=["from collections import deque", "q = deque([JobA, JobB, JobC])", "job = q.popleft()  # JobA"],
+            outcomes={
+                "A": {"items": ["JobB", "JobC"], "ops": 1, "cost": "O(1)"},
+                "B": {"items": ["JobA", "JobB"], "ops": 1, "cost": "O(1)"},
+            },
+        ),
+        "qu_setup_vs_stack": F(
+            "compare FIFO front vs LIFO top",
+            3,
+            jobs,
+            cost=cost("O(1)", 1, "dequeue"),
+            touched=[0, 2],
+            option_costs=oc(A=("O(1)", 1), B=("O(1)", 0), C=("O(1)", 0), D=("O(1)", 0)),
+            code=["# queue: popleft()  -> oldest", "# stack: pop()     -> newest", "printer = FIFO"],
+            outcomes={"A": {"ops": 1, "cost": "O(1)"}},
+        ),
+        "qu_s1": F(
+            "enqueue new job at rear",
+            3,
+            jobs,
+            cost=cost("O(1)", 1, "enqueue"),
+            touched=[2],
+            option_costs=oc(A=("O(1)", 1), B=("O(1)", 1), C=("O(1)", 1), D=("O(1)", 0)),
+            code=["q.append(job)      # rear", "q.popleft()        # front", "front, rear = 0, len(q) - 1"],
+            outcomes={
+                "A": {
+                    "items": ["JobA", "JobB", "JobC", "JobD"],
+                    "ops": 1,
+                    "cost": "O(1)",
+                }
+            },
+        ),
+        "qu_s2": F(
+            "dequeue front job",
+            5,
+            ["Job1", "Job2", "Job3", "Job4", "Job5"],
+            cost=cost("O(1)", 1, "dequeue"),
+            touched=[0],
+            option_costs=oc(A=("O(1)", 1), B=("O(n)", 4), C=("O(1)", 1), D=("O(n log n)", 10)),
+            code=["job = q.popleft()   # front", "# deque keeps front/rear in O(1)", "front += 1"],
+            outcomes={
+                "A": {
+                    "items": ["Job2", "Job3", "Job4", "Job5"],
+                    "ops": 1,
+                    "cost": "O(1)",
+                },
+                "B": {
+                    "items": ["Job2", "Job3", "Job4", "Job5"],
+                    "ops": 4,
+                    "cost": "O(n)",
+                },
+            },
+        ),
+        "qu_s3": F(
+            "cancel JobB while waiting",
+            3,
+            jobs,
+            cost=cost("O(1)", 1, "flag"),
+            touched=[1],
+            option_costs=oc(A=("O(1)", 1), B=("O(n)", 3), C=("O(1)", 0), D=("O(1)", 1)),
+            code=["if job.id == wanted:", "    job.cancelled = True  # skip at front", "serve(): skip cancelled jobs"],
+            outcomes={
+                "A": {"items": ["JobA", "JobC"], "ops": 1, "cost": "O(1)"},
+                "D": {"items": ["JobB", "JobC"], "ops": 1, "cost": "O(1)"},
+            },
+        ),
+        "qu_s4": F(
+            "stack pop serves newest job",
+            3,
+            jobs,
+            cost=cost("O(1)", 1, "pop"),
+            touched=[2],
+            option_costs=oc(A=("O(1)", 1), B=("O(1)", 0), C=("O(1)", 1), D=("O(1)", 0)),
+            code=["# stack: pop() -> JobC (newest)", "# early jobs can starve", "# queue: popleft() -> oldest"],
+            outcomes={
+                "A": {"items": ["JobA", "JobB"], "ops": 1, "cost": "O(1)"}
+            },
+        ),
+        "qu_final": F(
+            "choose queue for arrival order",
+            3,
+            jobs,
+            cost=cost("O(1)", 1, "dequeue"),
+            touched=[0],
+            option_costs=oc(A=("O(1)", 1), B=("O(1)", 1), C=("O(1)", 1), D=("O(log n)", 4)),
+            code=["arrive: append right", "serve: popleft left", "# FIFO = arrival order"],
+            outcomes={"A": {"ops": 1, "cost": "O(1)"}},
+        ),
+        "qu_ref_ends": F(
+            "stack vs queue removal ends",
+            3,
+            jobs,
+            cost=cost("O(1)", 1, "pop"),
+            touched=[0, 2],
+            option_costs=oc(A=("O(1)", 1), B=("O(1)", 0), C=("O(1)", 0), D=("O(1)", 0)),
+            code=["stack: push/pop same end", "queue: add rear, remove front", "both are linear structures"],
+            outcomes={"A": {"ops": 1, "cost": "O(1)"}},
+        ),
+    }
+    return apply_viz(case, viz)

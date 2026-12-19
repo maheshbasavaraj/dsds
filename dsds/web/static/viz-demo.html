@@ -1,0 +1,558 @@
+<!DOCTYPE html>
+<html lang="en" data-demo-state="idle">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>DSDS Visualizer Lab — 6 structures</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&family=JetBrains+Mono:wght@400;700&family=Outfit:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="./viz.css" />
+  <style>
+    :root {
+      --sky: #5c94fc;
+      --cream: #fffaf0;
+      --yellow: #fbd000;
+      --yellow-hi: #ffe04a;
+      --ink: #0c1f47;
+      --brown: #7a4a00;
+      --brown-lt: #a87000;
+      --line: #d8c9a8;
+      --muted: #5a4a33;
+    }
+    * { box-sizing: border-box; }
+    html, body { margin: 0; padding: 0; }
+    body {
+      min-height: 100vh;
+      padding: 20px 18px 70px;
+      background-color: var(--sky);
+      background-image:
+        radial-gradient(rgba(255, 255, 255, .16) 2px, transparent 2.5px),
+        linear-gradient(180deg, #6fa6ff 0%, #5c94fc 42%, #4f86ee 100%);
+      background-size: 26px 26px, 100% 100%;
+      color: var(--ink);
+      font-family: "Outfit", system-ui, sans-serif;
+    }
+    body::after {
+      content: "";
+      position: fixed;
+      left: 0; right: 0; bottom: 0;
+      height: 26px;
+      z-index: 5;
+      pointer-events: none;
+      background:
+        linear-gradient(180deg, #48b83a 0 7px, #2f8a26 7px 11px, transparent 11px),
+        repeating-linear-gradient(90deg, #e39b2a 0 30px, #b8741a 30px 34px);
+      border-top: 2px solid #2f7d1f;
+    }
+    .demo-wrap { max-width: 1240px; margin: 0 auto; }
+
+    .demo-top {
+      display: flex;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 12px;
+      margin-bottom: 16px;
+      padding: 12px 14px;
+      background: var(--cream);
+      border: 3px solid var(--line);
+      border-radius: 14px;
+      box-shadow: 0 6px 0 rgba(0, 0, 0, .2);
+    }
+    .demo-mark {
+      display: inline-block;
+      padding: 7px 8px;
+      font-family: "Press Start 2P", monospace;
+      font-size: 10px;
+      line-height: 1;
+      color: var(--brown);
+      background: linear-gradient(160deg, var(--yellow-hi), var(--yellow));
+      border: 2px solid var(--brown);
+      border-radius: 8px;
+      box-shadow: 0 3px 0 var(--brown-lt);
+    }
+    .demo-title { margin: 0; }
+    .demo-title h1 {
+      margin: 0;
+      font-family: "Press Start 2P", monospace;
+      font-weight: 400;
+      font-size: clamp(12px, 1.5vw, 17px);
+      line-height: 1.6;
+      color: var(--ink);
+    }
+    .demo-title p {
+      margin: 6px 0 0;
+      font-family: "JetBrains Mono", monospace;
+      font-size: 11px;
+      color: var(--muted);
+    }
+    .demo-top-actions { margin-left: auto; display: flex; flex-wrap: wrap; gap: 8px; }
+
+    .demo-btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 4px;
+      padding: 8px 9px;
+      font-family: "Press Start 2P", monospace;
+      font-size: 8px;
+      line-height: 1.4;
+      color: #3c2f1c;
+      background: #fff;
+      border: 3px solid var(--line);
+      border-radius: 9px;
+      box-shadow: 0 3px 0 rgba(0, 0, 0, .18);
+      cursor: pointer;
+      white-space: nowrap;
+    }
+    .demo-btn:hover { background: #fffdf0; border-color: #c9a44a; }
+    .demo-btn:active { transform: translateY(2px); box-shadow: 0 1px 0 rgba(0, 0, 0, .18); }
+    .demo-btn:focus-visible { outline: 3px solid #1b3d9c; outline-offset: 2px; }
+    .demo-btn--play {
+      color: #5a3200;
+      background: linear-gradient(160deg, var(--yellow-hi), var(--yellow) 55%, #eab800);
+      border-color: var(--brown);
+      box-shadow: 0 4px 0 var(--brown-lt);
+    }
+    .demo-btn--play:hover { background: linear-gradient(160deg, #fff0a0, var(--yellow) 60%, #f0c000); border-color: var(--brown); }
+    .demo-btn--play:active { box-shadow: 0 1px 0 var(--brown-lt); }
+
+    .demo-grid {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 14px;
+      align-items: start;
+    }
+    .demo-card {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      padding: 12px;
+      background: var(--cream);
+      border: 3px solid var(--line);
+      border-radius: 14px;
+      box-shadow: 0 6px 0 rgba(0, 0, 0, .2);
+    }
+    .demo-card[data-state="playing"] { border-color: #c9a44a; }
+    .demo-card[data-state="played"] { border-color: #7bb661; }
+    .demo-card[data-state="pulsed"] { border-color: #e8b600; }
+    .demo-card-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+    .demo-card-head h2 {
+      margin: 0;
+      font-family: "Press Start 2P", monospace;
+      font-weight: 400;
+      font-size: 11px;
+      line-height: 1.5;
+      color: var(--ink);
+    }
+    .demo-chip {
+      font-family: "JetBrains Mono", monospace;
+      font-size: 10px;
+      color: var(--muted);
+      background: #fff;
+      border: 2px solid var(--line);
+      border-radius: 6px;
+      padding: 2px 5px;
+      white-space: nowrap;
+    }
+    .demo-note {
+      margin: 0;
+      min-height: 2.7em;
+      font-size: 13px;
+      line-height: 1.35;
+      color: var(--muted);
+    }
+    .demo-host { min-height: 150px; }
+    .demo-buttons { display: flex; flex-wrap: wrap; gap: 6px; }
+
+    .demo-log-card {
+      margin-top: 16px;
+      padding: 12px 14px;
+      background: var(--cream);
+      border: 3px solid var(--line);
+      border-radius: 14px;
+      box-shadow: 0 6px 0 rgba(0, 0, 0, .2);
+    }
+    .demo-log-card h2 {
+      margin: 0 0 8px;
+      font-family: "Press Start 2P", monospace;
+      font-weight: 400;
+      font-size: 10px;
+      color: var(--ink);
+    }
+    #demo-log {
+      margin: 0;
+      padding: 0;
+      list-style: none;
+      display: grid;
+      gap: 4px;
+      font-family: "JetBrains Mono", monospace;
+      font-size: 11px;
+      color: var(--muted);
+    }
+    #demo-log:empty::before {
+      content: "Press a Play button — results appear here.";
+      color: #8a7a62;
+    }
+    .demo-details { margin-top: 10px; font-family: "JetBrains Mono", monospace; font-size: 11px; color: var(--muted); }
+    .demo-details summary { cursor: pointer; }
+    #demo-summary {
+      margin: 8px 0 0;
+      padding: 8px;
+      max-height: 200px;
+      overflow: auto;
+      background: #fff;
+      border: 2px solid var(--line);
+      border-radius: 8px;
+      font-size: 10px;
+      line-height: 1.45;
+      white-space: pre-wrap;
+      overflow-wrap: anywhere;
+    }
+    #demo-summary:empty { display: none; }
+    .demo-foot {
+      margin: 18px auto 0;
+      max-width: 1240px;
+      font-family: "JetBrains Mono", monospace;
+      font-size: 11px;
+      color: #0c1f47;
+      text-shadow: 0 1px 0 rgba(255, 255, 255, .35);
+    }
+
+    @media (max-width: 1080px) { .demo-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+    @media (max-width: 720px) {
+      .demo-grid { grid-template-columns: 1fr; }
+      .demo-top-actions { margin-left: 0; }
+    }
+  </style>
+</head>
+<body>
+  <div class="demo-wrap">
+    <header class="demo-top">
+      <span class="demo-mark">DSDS</span>
+      <div class="demo-title">
+        <h1>Visualizer Lab</h1>
+        <p>window.DSDSViz.create(host) → render(spec) · play(spec, key) · destroy() — 6 structures, no network needed</p>
+      </div>
+      <div class="demo-top-actions">
+        <button type="button" class="demo-btn demo-btn--play" id="play-all">▶ Play all (A)</button>
+        <button type="button" class="demo-btn" id="reset-all">⟲ Reset all</button>
+      </div>
+    </header>
+
+    <main class="demo-grid" id="demo-grid"></main>
+
+    <section class="demo-log-card" aria-label="Play log">
+      <h2>PLAY LOG</h2>
+      <ul id="demo-log" role="log" aria-live="polite"></ul>
+      <details class="demo-details">
+        <summary>State snapshot (JSON)</summary>
+        <pre id="demo-summary"></pre>
+      </details>
+    </section>
+  </div>
+
+  <footer class="demo-foot">Sample specs for verification — every card calls the same public API the play screen uses.</footer>
+
+  <!-- Sample specs. render() reads items/touched/pointers; play(spec, key) animates to outcomes[key].after. -->
+  <script type="application/json" id="demo-specs">
+  [
+    {
+      "id": "array",
+      "title": "ARRAY",
+      "note": "Insert 90 at index 1. Option A shifts five marks right; option B appends at the end.",
+      "spec": {
+        "structure": "array",
+        "op": "insert 90 at index 1",
+        "n": 6,
+        "items": ["72", "65", "88", "91", "80", "70"],
+        "pointers": {"size": 6},
+        "touched": [1, 2, 3, 4, 5],
+        "cost": {"label": "O(n)", "ops": 5, "unit": "shifts"},
+        "code": ["arr.insert(1, 90)", "for i in range(len-1, 0, -1):", "    arr[i] = arr[i-1]"],
+        "outcomes": {
+          "A": {"after": {"items": ["72", "90", "65", "88", "91", "80", "70"], "pointers": {"size": 7}}, "ops": 5, "cost": "O(n)"},
+          "B": {"after": {"items": ["72", "65", "88", "91", "80", "70", "90"], "pointers": {"size": 7}}, "ops": 1, "cost": "O(1)"}
+        }
+      }
+    },
+    {
+      "id": "linked_list",
+      "title": "LINKED LIST",
+      "note": "Insert 45 after head. Option A rewires two next pointers; option B walks to the tail.",
+      "spec": {
+        "structure": "linked_list",
+        "op": "insert 45 after head",
+        "n": 4,
+        "items": ["12", "27", "31", "48"],
+        "pointers": {"head": 0, "size": 4},
+        "touched": [0, 1],
+        "cost": {"label": "O(1)", "ops": 2, "unit": "rewires"},
+        "outcomes": {
+          "A": {"after": {"items": ["12", "45", "27", "31", "48"], "pointers": {"head": 0, "size": 5}}, "ops": 2, "cost": "O(1)"},
+          "B": {"after": {"items": ["12", "27", "31", "48", "45"], "pointers": {"head": 0, "size": 5}}, "ops": 4, "cost": "O(n)"}
+        }
+      }
+    },
+    {
+      "id": "stack",
+      "title": "STACK",
+      "note": "Push 24 onto the undo tray. Option A drops it on top; option B rebuilds with 24 at the bottom.",
+      "spec": {
+        "structure": "stack",
+        "op": "push 24",
+        "n": 3,
+        "items": ["18", "33", "07"],
+        "pointers": {"top": 2, "size": 3},
+        "touched": [2],
+        "cost": {"label": "O(1)", "ops": 1, "unit": "writes"},
+        "outcomes": {
+          "A": {"after": {"items": ["18", "33", "07", "24"], "pointers": {"top": 3, "size": 4}}, "ops": 1, "cost": "O(1)"},
+          "B": {"after": {"items": ["24", "18", "33", "07"], "pointers": {"top": 3, "size": 4}}, "ops": 3, "cost": "O(n)"}
+        }
+      }
+    },
+    {
+      "id": "queue",
+      "title": "QUEUE",
+      "note": "Serve the front job. Option A dequeues in place; option B shifts every job one slot, leaving a hole.",
+      "spec": {
+        "structure": "queue",
+        "op": "serve front job",
+        "n": 4,
+        "items": ["j1", "j2", "j3", "j4"],
+        "pointers": {"front": 0, "rear": 3, "size": 4},
+        "touched": [0],
+        "cost": {"label": "O(1)", "ops": 1, "unit": "moves"},
+        "outcomes": {
+          "A": {"after": {"items": ["j2", "j3", "j4"], "pointers": {"front": 0, "rear": 2, "size": 3}}, "ops": 1, "cost": "O(1)"},
+          "B": {"after": {"items": ["", "j2", "j3", "j4"], "pointers": {"front": 1, "rear": 3, "size": 3}}, "ops": 3, "cost": "O(n)"}
+        }
+      }
+    },
+    {
+      "id": "hashmap",
+      "title": "HASH MAP",
+      "note": "Lookup id31, then insert id19. The bucket pointer shows where the key hashes to.",
+      "spec": {
+        "structure": "hashmap",
+        "op": "lookup id31",
+        "n": 5,
+        "items": ["id7", "id12", "id31", "id44", "id8"],
+        "pointers": {"size": 5},
+        "touched": [2],
+        "cost": {"label": "O(1)", "ops": 1, "unit": "probes"},
+        "outcomes": {
+          "A": {"after": {"items": ["id7", "id12", "id31", "id44", "id8"], "pointers": {"size": 5, "bucket": "id31"}}, "ops": 1, "cost": "O(1)"},
+          "B": {"after": {"items": ["id7", "id12", "id31", "id44", "id8", "id19"], "pointers": {"size": 6, "bucket": "id19"}}, "ops": 1, "cost": "O(1)"}
+        }
+      }
+    },
+    {
+      "id": "heap",
+      "title": "HEAP",
+      "note": "Extract max. Option A moves 40 to the root and sifts down; option B wrongly drops the last leaf.",
+      "spec": {
+        "structure": "heap",
+        "op": "extract max",
+        "n": 6,
+        "items": ["95", "80", "70", "60", "55", "40"],
+        "pointers": {"size": 6},
+        "touched": [0, 5],
+        "cost": {"label": "O(log n)", "ops": 2, "unit": "swaps"},
+        "outcomes": {
+          "A": {"after": {"items": ["80", "60", "70", "40", "55"], "pointers": {"size": 5}}, "ops": 2, "cost": "O(log n)"},
+          "B": {"after": {"items": ["95", "80", "70", "60", "55"], "pointers": {"size": 5}}, "ops": 1, "cost": "O(1)"}
+        }
+      }
+    }
+  ]
+  </script>
+
+  <script src="./viz.js"></script>
+  <script>
+    (function () {
+      'use strict';
+      var DEMOS = JSON.parse(document.getElementById('demo-specs').textContent);
+      var params = new URLSearchParams(window.location.search);
+      var speedParam = params.get('speed');
+      var instances = {};
+      var grid = document.getElementById('demo-grid');
+      var logEl = document.getElementById('demo-log');
+      var summaryEl = document.getElementById('demo-summary');
+
+      function log(text) {
+        var li = document.createElement('li');
+        li.textContent = text;
+        logEl.appendChild(li);
+      }
+      function itemsOf(host) {
+        // logical item order (data-index), independent of layout order (buckets, stack tray)
+        var nodes = Array.prototype.slice.call(host.querySelectorAll('[data-viz-item]'));
+        nodes.sort(function (a, b) {
+          return Number(a.getAttribute('data-index')) - Number(b.getAttribute('data-index'));
+        });
+        return nodes.map(function (node) { return node.getAttribute('data-value'); });
+      }
+      function options() {
+        if (speedParam !== null && speedParam !== '' && !isNaN(Number(speedParam))) return { speed: Number(speedParam) };
+        return {};
+      }
+      function setCardState(card, state, key) {
+        card.setAttribute('data-state', state);
+        if (key !== undefined && key !== null) card.setAttribute('data-last-key', key);
+      }
+      function snapshot(demo) {
+        var host = demo._host;
+        var root = host.querySelector('[data-viz-root]');
+        var ptrs = {};
+        Array.prototype.forEach.call(host.querySelectorAll('[data-viz-pointer]'), function (node) {
+          ptrs[node.getAttribute('data-viz-pointer')] = node.getAttribute('data-pointer-value');
+        });
+        return {
+          structure: root ? root.getAttribute('data-structure') : null,
+          key: demo._card.getAttribute('data-last-key') || null,
+          state: demo._card.getAttribute('data-state') || null,
+          playing: root ? root.getAttribute('data-playing') : null,
+          option: root ? root.getAttribute('data-option') : null,
+          touched: root ? root.getAttribute('data-touched') : null,
+          items: itemsOf(host),
+          pointers: ptrs
+        };
+      }
+      function updateSummary() {
+        var out = {};
+        DEMOS.forEach(function (demo) { out[demo.id] = snapshot(demo); });
+        summaryEl.textContent = JSON.stringify(out);
+        return out;
+      }
+
+      DEMOS.forEach(function (demo) {
+        var card = document.createElement('article');
+        card.className = 'demo-card';
+        card.setAttribute('data-demo', demo.id);
+        card.setAttribute('data-state', 'idle');
+
+        var head = document.createElement('div');
+        head.className = 'demo-card-head';
+        var h2 = document.createElement('h2');
+        h2.textContent = demo.title;
+        head.appendChild(h2);
+        var chip = document.createElement('span');
+        chip.className = 'demo-chip';
+        chip.textContent = 'start: ' + demo.spec.items.length + ' items';
+        head.appendChild(chip);
+        card.appendChild(head);
+
+        var note = document.createElement('p');
+        note.className = 'demo-note';
+        note.textContent = demo.note;
+        card.appendChild(note);
+
+        var host = document.createElement('div');
+        host.className = 'demo-host';
+        host.id = 'viz-' + demo.id;
+        host.setAttribute('data-demo-host', demo.id);
+        card.appendChild(host);
+
+        var bar = document.createElement('div');
+        bar.className = 'demo-buttons';
+        var keys = Object.keys(demo.spec.outcomes || {});
+        keys.forEach(function (key) {
+          var btn = document.createElement('button');
+          btn.type = 'button';
+          btn.className = 'demo-btn demo-btn--play';
+          btn.setAttribute('data-play', key);
+          btn.setAttribute('data-demo-key', demo.id);
+          btn.textContent = '▶ Play ' + key;
+          btn.addEventListener('click', function () { playOne(demo, key); });
+          bar.appendChild(btn);
+        });
+        var pulse = document.createElement('button');
+        pulse.type = 'button';
+        pulse.className = 'demo-btn';
+        pulse.setAttribute('data-pulse', 'C');
+        pulse.textContent = 'Pulse C (no outcome)';
+        pulse.addEventListener('click', function () { playOne(demo, 'C'); });
+        bar.appendChild(pulse);
+
+        var reset = document.createElement('button');
+        reset.type = 'button';
+        reset.className = 'demo-btn';
+        reset.textContent = '⟲ Reset';
+        reset.addEventListener('click', function () {
+          instances[demo.id].render(demo.spec);
+          setCardState(card, 'idle', '');
+          updateSummary();
+        });
+        bar.appendChild(reset);
+        card.appendChild(bar);
+        grid.appendChild(card);
+
+        demo._card = card;
+        demo._host = host;
+        var inst = window.DSDSViz.create(host, options());
+        inst.render(demo.spec);
+        instances[demo.id] = inst;
+      });
+
+      function playOne(demo, key) {
+        var card = demo._card;
+        var host = demo._host;
+        setCardState(card, 'playing', key);
+        var started = instances[demo.id].play(demo.spec, key);
+        return Promise.resolve(started).then(function (res) {
+          var status = res && res.status ? res.status : 'done';
+          setCardState(card, status, key);
+          host.setAttribute('data-last-status', status);
+          var cost = res && res.cost ? (typeof res.cost === 'string' ? res.cost : (res.cost.label || '')) : '';
+          log(demo.title + ' · option ' + key + ' → ' + status + ' · [' + itemsOf(host).join(' ') + ']' + (cost ? ' · ' + cost : ''));
+          updateSummary();
+          return res;
+        });
+      }
+
+      function playAll(key, force) {
+        logEl.innerHTML = '';
+        return Promise.all(DEMOS.map(function (demo) {
+          var keys = Object.keys(demo.spec.outcomes || {});
+          var k = !force && key && Object.prototype.hasOwnProperty.call(demo.spec.outcomes || {}, key) ? key : (force ? key : keys[0]);
+          return playOne(demo, k);
+        }));
+      }
+
+      document.getElementById('play-all').addEventListener('click', function () {
+        playAll(params.get('key') || 'A');
+      });
+      document.getElementById('reset-all').addEventListener('click', function () {
+        DEMOS.forEach(function (demo) {
+          instances[demo.id].render(demo.spec);
+          setCardState(demo._card, 'idle', '');
+        });
+        logEl.innerHTML = '';
+        updateSummary();
+      });
+
+      window.__dsdsVizDemo = {
+        demos: DEMOS,
+        instances: instances,
+        playOne: playOne,
+        playAll: playAll,
+        snapshot: updateSummary
+      };
+
+      if (params.has('autoplay')) {
+        var autoKey = params.get('key') || 'A';
+        document.documentElement.setAttribute('data-demo-state', 'playing');
+        // ?missing=1 forces the requested key even when no outcome exists (pulse path).
+        playAll(autoKey, params.has('missing')).then(function () {
+          updateSummary();
+          document.documentElement.setAttribute('data-demo-state', 'done');
+        });
+      } else {
+        updateSummary();
+      }
+    })();
+  </script>
+</body>
+</html>

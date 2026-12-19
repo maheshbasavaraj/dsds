@@ -16,7 +16,9 @@ from dsds.cases._mcq import decision, opt, reflection
 
 
 def build() -> Case:
-    return Case(
+    from dsds.web.vizspec import array_fields as F, apply_viz, cost, option_costs as oc
+
+    case = Case(
         id="ds_arrays",
         title="Class Marks List",
         episode="Unit 1 · Arrays",
@@ -29,6 +31,7 @@ def build() -> Case:
         decision_category=DecisionCategory.RANDOM_ACCESS,
         secondary_categories=[DecisionCategory.SEQUENTIAL_ACCESS],
         real_world_domain="School marks sheet",
+        structure="array",
         story=(
             "You help a teacher keep marks for one class. At first there are only a few "
             "students. You need to store each mark in order (by roll number), show the "
@@ -405,3 +408,117 @@ def class_max() -> int:
     return best
 ''',
     )
+    marks = ["72", "65", "88", "91", "80", "70"]
+    viz = {
+        "ar_setup_need": F(
+            "scan for position and order",
+            6,
+            marks,
+            cost=cost("O(n)", 6, "scans"),
+            touched=[],
+            option_costs=oc(A=("O(1)", 1), B=("O(n)", 6), C=("O(1)", 1), D=("O(n)", 6)),
+            code=["marks[i]          # direct slot", "for m in marks:    # ordered scan", "    visit(m)"],
+            outcomes={"A": {"ops": 1, "cost": "O(1)"}},
+        ),
+        "ar_setup_index": F(
+            "index access marks[3]",
+            6,
+            marks,
+            cost=cost("O(1)", 1, "step"),
+            touched=[3],
+            option_costs=oc(A=("O(1)", 1), B=("O(n)", 4), C=("O(1)", 1), D=("O(n)", 6)),
+            code=["i = 3", "return marks[i]    # one slot jump"],
+            outcomes={"A": {"ops": 1, "cost": "O(1)"}},
+        ),
+        "ar_s1": F(
+            "store marks in ordered slots",
+            4,
+            marks[:4],
+            cost=cost("O(1)", 1, "slot"),
+            touched=[],
+            option_costs=oc(A=("O(1)", 1), B=("O(1)", 1), C=("O(1)", 1), D=("O(n)", 4)),
+            code=["marks = [72, 65, 88, 91]", "marks[2]           # roll 2 -> 88"],
+            outcomes={"A": {"ops": 1, "cost": "O(1)"}},
+        ),
+        "ar_s2": F(
+            "append mark 75 at end",
+            5,
+            ["72", "65", "88", "91", "80"],
+            cost=cost("O(1)", 1, "writes"),
+            touched=[4],
+            pointers={"size": 5, "capacity": 8},
+            option_costs=oc(A=("O(1)", 1), B=("O(n)", 5), C=("O(n)", 5), D=("O(1)", 0)),
+            code=["if size == capacity: grow()", "arr[size] = 75", "size += 1"],
+            outcomes={
+                "A": {
+                    "items": ["72", "65", "88", "91", "80", "75"],
+                    "pointers": {"size": 6, "capacity": 8},
+                    "ops": 1,
+                    "cost": "O(1)",
+                },
+                "B": {
+                    "items": ["72", "65", "88", "91", "80", "75"],
+                    "pointers": {"size": 6, "capacity": 8},
+                    "ops": 5,
+                    "cost": "O(n)",
+                },
+                "C": {
+                    "items": ["72", "65", "88", "91", "80", "75"],
+                    "pointers": {"size": 6, "capacity": 8},
+                    "ops": 5,
+                    "cost": "O(n)",
+                },
+                "D": {"ops": 0, "cost": "O(1)"},
+            },
+        ),
+        "ar_s3": F(
+            "insert 74 at index 2",
+            6,
+            marks,
+            cost=cost("O(n)", 4, "shifts"),
+            touched=[2, 3, 4, 5],
+            option_costs=oc(A=("O(n)", 4), B=("O(1)", 0), C=("O(1)", 0), D=("O(1)", 1)),
+            code=["for i in range(size, 2, -1):", "    arr[i] = arr[i-1]", "arr[2] = 74; size += 1"],
+            outcomes={
+                "A": {
+                    "items": ["72", "65", "74", "88", "91", "80", "70"],
+                    "ops": 4,
+                    "cost": "O(n)",
+                },
+                "B": {"ops": 0, "cost": "O(1)"},
+                "C": {"ops": 0, "cost": "O(1)"},
+                "D": {"ops": 1, "cost": "O(1)"},
+            },
+        ),
+        "ar_s4": F(
+            "scan for max and average",
+            6,
+            marks,
+            cost=cost("O(n)", 6, "compares"),
+            touched=[0, 1, 2, 3, 4, 5],
+            option_costs=oc(A=("O(n)", 6), B=("O(n log n)", 15), C=("O(1)", 1), D=("O(n)", 6)),
+            code=["best = marks[0]; total = 0", "for m in marks:", "    total += m; best = max(best, m)"],
+            outcomes={"A": {"ops": 6, "cost": "O(n)"}},
+        ),
+        "ar_final": F(
+            "choose structure for marks",
+            6,
+            marks,
+            cost=cost("O(1)", 1, "lookups"),
+            touched=[],
+            option_costs=oc(A=("O(1)", 1), B=("O(1)", 1), C=("O(n)", 6), D=("O(n)", 4)),
+            code=["marks[i]          -> O(1)", "marks.append(x)    -> O(1)*", "insert(i, x)       -> O(n)"],
+            outcomes={"A": {"ops": 1, "cost": "O(1)"}},
+        ),
+        "ar_ref_cost": F(
+            "get(3) vs insert at index 3",
+            6,
+            marks,
+            cost=cost("O(n)", 3, "shifts"),
+            touched=[3, 4, 5],
+            option_costs=oc(A=("O(1)", 1), B=("O(n)", 4), C=("O(1)", 1), D=("O(1)", 0)),
+            code=["marks[i]          # jump to slot i", "# opening a hole shifts later items", "for j in range(size, i, -1): arr[j] = arr[j-1]"],
+            outcomes={"A": {"ops": 1, "cost": "O(1)"}},
+        ),
+    }
+    return apply_viz(case, viz)

@@ -16,7 +16,9 @@ from dsds.cases._mcq import decision, opt, reflection
 
 
 def build() -> Case:
-    return Case(
+    from dsds.web.vizspec import heap_fields as F, apply_viz, cost, option_costs as oc
+
+    case = Case(
         id="ds_heap",
         title="ER Triage Board",
         episode="Unit 6 · Heaps (priority queues)",
@@ -27,6 +29,7 @@ def build() -> Case:
         difficulty=5,
         decision_category=DecisionCategory.PRIORITY_HANDLING,
         real_world_domain="Hospital emergency triage",
+        structure="heap",
         story=(
             "In a small clinic ER, patients get a urgency score (1–10). Doctors must "
             "always treat the current most urgent waiting patient next — not simply the "
@@ -370,3 +373,109 @@ def treat_next() -> str | None:
     return name
 ''',
     )
+    viz = {
+        "hp_setup_rule": F(
+            "peek highest urgency patient",
+            2,
+            ["9:B", "3:A"],
+            cost=cost("O(1)", 1, "peek"),
+            touched=[0],
+            option_costs=oc(A=("O(1)", 1), B=("O(1)", 1), C=("O(1)", 1), D=("O(1)", 1)),
+            code=["# max-heap: root = most urgent", "peek() -> 9:B", "treat_next() -> extract_max()"],
+            outcomes={"A": {"ops": 1, "cost": "O(1)"}},
+        ),
+        "hp_setup_not_fifo": F(
+            "FIFO oldest vs max urgency",
+            2,
+            ["9:B", "3:A"],
+            cost=cost("O(1)", 1, "peek"),
+            touched=[0, 1],
+            option_costs=oc(A=("O(1)", 1), B=("O(1)", 0), C=("O(1)", 0), D=("O(1)", 0)),
+            code=["# FIFO would serve A (arrived first)", "# triage serves B (urgency 9)", "priority = highest score"],
+            outcomes={"A": {"ops": 1, "cost": "O(1)"}},
+        ),
+        "hp_s1": F(
+            "scan for max urgency then remove",
+            4,
+            ["9:B", "3:A", "5:C", "7:D"],
+            cost=cost("O(n)", 4, "compares"),
+            touched=[0, 1, 2, 3],
+            option_costs=oc(A=("O(n)", 4), B=("O(n)", 4), C=("O(n)", 4), D=("O(1)", 1)),
+            code=["best = max(waiting, key=urgency)", "waiting.remove(best)", "# tiny n: scan is fine"],
+            outcomes={
+                "A": {
+                    "items": ["7:D", "5:C", "3:A"],
+                    "ops": 4,
+                    "cost": "O(n)",
+                }
+            },
+        ),
+        "hp_s2": F(
+            "extract-max and sift down",
+            5,
+            ["9:B", "7:D", "5:C", "3:A", "4:E"],
+            cost=cost("O(log n)", 3, "compares"),
+            touched=[0, 1, 2],
+            option_costs=oc(A=("O(log n)", 3), B=("O(1)", 1), C=("O(n)", 5), D=("O(n)", 5)),
+            code=["top = heap[0]", "heap[0] = heap.pop()", "sift_down(0)   # O(log n)"],
+            outcomes={
+                "A": {
+                    "items": ["7:D", "4:E", "5:C", "3:A"],
+                    "ops": 3,
+                    "cost": "O(log n)",
+                }
+            },
+        ),
+        "hp_s3": F(
+            "insert patient 8:F and sift up",
+            6,
+            ["9:B", "7:D", "5:C", "3:A", "4:E", "8:F"],
+            cost=cost("O(log n)", 3, "swaps"),
+            touched=[5, 2, 0],
+            option_costs=oc(A=("O(log n)", 3), B=("O(n log n)", 12), C=("O(1)", 1), D=("O(n log n)", 12)),
+            code=["heap.append('8:F')", "sift_up(last)   # O(log n) swaps", "# only root order is promised"],
+            outcomes={
+                "A": {
+                    "items": ["9:B", "7:D", "8:F", "3:A", "4:E", "5:C"],
+                    "ops": 3,
+                    "cost": "O(log n)",
+                },
+                "B": {
+                    "items": ["9:B", "8:F", "7:D", "5:C", "4:E", "3:A"],
+                    "ops": 12,
+                    "cost": "O(n log n)",
+                },
+            },
+        ),
+        "hp_s4": F(
+            "match next-item rule to structure",
+            3,
+            ["9:B", "7:D", "5:C"],
+            cost=cost("O(1)", 1, "peek"),
+            touched=[0],
+            option_costs=oc(A=("O(1)", 1), B=("O(1)", 0), C=("O(n)", 3), D=("O(1)", 0)),
+            code=["stack  -> last done", "queue  -> waited longest", "heap   -> most urgent"],
+            outcomes={"A": {"ops": 1, "cost": "O(1)"}},
+        ),
+        "hp_final": F(
+            "choose heap for urgency order",
+            3,
+            ["9:B", "7:D", "5:C"],
+            cost=cost("O(log n)", 3, "compares"),
+            touched=[0],
+            option_costs=oc(A=("O(log n)", 3), B=("O(1)", 1), C=("O(1)", 1), D=("O(n)", 3)),
+            code=["arrive(p): heappush(heap, p)", "treat_next(): heappop(heap)", "# O(log n) arrive / extract"],
+            outcomes={"A": {"ops": 3, "cost": "O(log n)"}},
+        ),
+        "hp_ref_fifo_priority": F(
+            "equal priority FIFO service",
+            3,
+            ["5:A", "5:B", "5:C"],
+            cost=cost("O(1)", 1, "dequeue"),
+            touched=[0],
+            option_costs=oc(A=("O(1)", 1), B=("O(1)", 0), C=("O(1)", 0), D=("O(1)", 0)),
+            code=["# all urgency 5 -> arrival order", "# queue: popleft() O(1)", "# heap only when priority differs"],
+            outcomes={"A": {"ops": 1, "cost": "O(1)"}},
+        ),
+    }
+    return apply_viz(case, viz)

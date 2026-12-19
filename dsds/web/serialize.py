@@ -27,6 +27,16 @@ def _decision_public(dp: DecisionPoint) -> dict[str, Any]:
         "prompt": shuffled.prompt,
         "options": _options_public(shuffled.options),
         "weight": shuffled.weight,
+        # Visualizer / cost metadata (docs/DSDS_WAVE1.md section A).
+        # Flat fields stay usable even when a legacy decision has no viz.
+        "structure": shuffled.structure,
+        "operation": shuffled.operation,
+        "n": shuffled.n,
+        "cost": shuffled.cost,
+        "touched": shuffled.touched,
+        "option_costs": shuffled.option_costs,
+        "code": shuffled.code,
+        "viz": shuffled.viz,
     }
 
 
@@ -133,6 +143,15 @@ def grade_choice(case: Case, decision_id: str, choice_key: str) -> dict[str, Any
         # … while best_rationale is ALWAYS present so the UI can show the
         # highest-scoring option's reasoning after every answer.
         "best_rationale": best.feedback,
+        # Visualizer / cost metadata for the answered decision (shuffled keys).
+        "structure": dp.structure,
+        "operation": dp.operation,
+        "n": dp.n,
+        "cost": dp.cost,
+        "touched": dp.touched,
+        "option_costs": dp.option_costs,
+        "code": dp.code,
+        "viz": dp.viz,
     }
     if stage_meta:
         result["stage"] = stage_meta["stage"]

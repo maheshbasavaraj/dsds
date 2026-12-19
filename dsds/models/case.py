@@ -11,7 +11,7 @@ Students learn by choosing under progressive constraints, not free-text guessing
 from __future__ import annotations
 
 from dataclasses import dataclass, field
-from typing import Optional
+from typing import Any, Optional
 
 from .dna import DecisionDNA
 from .taxonomy import DecisionCategory
@@ -55,6 +55,19 @@ class DecisionPoint:
     teaching_note: str = ""
     # Weight in the overall case score (default equal)
     weight: float = 1.0
+    # --- Visualizer / cost metadata (DSDS wave 1, items 91 + 92) ---
+    # All optional with backwards-compatible defaults so older cases and
+    # fixtures still construct cleanly.  See docs/DSDS_WAVE1.md section A.
+    structure: str = ""  # array | linked_list | stack | queue | hashmap | heap
+    operation: str = ""  # e.g. "insert at index 2"
+    n: int = 0  # logical size of the structure for this decision
+    cost: dict[str, Any] = field(default_factory=dict)  # {label, ops, unit}
+    touched: list[int] = field(default_factory=list)  # item indices in focus
+    option_costs: dict[str, dict[str, Any]] = field(
+        default_factory=dict
+    )  # option key -> {label, ops}
+    code: list[str] = field(default_factory=list)  # 2-3 pseudo-code lines
+    viz: dict[str, Any] = field(default_factory=dict)  # state + outcomes
 
     def __post_init__(self) -> None:
         if len(self.options) < 3:
@@ -139,6 +152,8 @@ class Case:
     decision_category: DecisionCategory
     secondary_categories: list[DecisionCategory] = field(default_factory=list)
     real_world_domain: str = ""
+    # Primary visualizer structure for every decision in this case.
+    structure: str = ""
 
     story: str = ""
     initial_problem: str = ""

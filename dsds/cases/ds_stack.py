@@ -16,7 +16,9 @@ from dsds.cases._mcq import decision, opt, reflection
 
 
 def build() -> Case:
-    return Case(
+    from dsds.web.vizspec import stack_fields as F, apply_viz, cost, option_costs as oc
+
+    case = Case(
         id="ds_stack",
         title="Undo Typing",
         episode="Unit 3 · Stacks",
@@ -27,6 +29,7 @@ def build() -> Case:
         difficulty=3,
         decision_category=DecisionCategory.UNDO_HISTORY,
         real_world_domain="Text editor undo",
+        structure="stack",
         story=(
             "You add Undo to a tiny text editor. The user types, deletes, and formats. "
             "When they press Undo, the latest change should reverse first. Then they may "
@@ -358,3 +361,98 @@ def undo():
     redo_stack.append(action)
 ''',
     )
+    viz = {
+        "st_setup_order": F(
+            "undo pops the newest action",
+            3,
+            ["Act1", "Act2", "Act3"],
+            cost=cost("O(1)", 1, "pop"),
+            touched=[2],
+            option_costs=oc(A=("O(1)", 1), B=("O(n)", 3), C=("O(1)", 1), D=("O(n)", 3)),
+            code=["undo_stack = [Act1, Act2, Act3]", "a = undo_stack.pop()   # Act3", "a.invert()"],
+            outcomes={
+                "A": {"items": ["Act1", "Act2"], "ops": 1, "cost": "O(1)"},
+                "B": {"items": ["Act2", "Act3"], "ops": 3, "cost": "O(n)"},
+                "D": {"ops": 3, "cost": "O(n)"},
+            },
+        ),
+        "st_setup_not_fifo": F(
+            "compare FIFO front vs LIFO top",
+            3,
+            ["Act1", "Act2", "Act3"],
+            cost=cost("O(1)", 1, "pops"),
+            touched=[0, 2],
+            option_costs=oc(A=("O(1)", 1), B=("O(1)", 0), C=("O(1)", 0), D=("O(1)", 0)),
+            code=["# FIFO: pop front (oldest)", "# LIFO: pop top (newest)", "undo = LIFO"],
+            outcomes={"A": {"ops": 1, "cost": "O(1)"}},
+        ),
+        "st_s1": F(
+            "one-level undo slot",
+            1,
+            ["Edit1"],
+            cost=cost("O(1)", 1, "step"),
+            touched=[0],
+            option_costs=oc(A=("O(1)", 1), B=("O(n)", 1), C=("O(1)", 1), D=("O(n)", 5)),
+            code=["last = action", "undo(): action = last; last = None"],
+            outcomes={"A": {"items": [], "ops": 1, "cost": "O(1)"}},
+        ),
+        "st_s2": F(
+            "pop latest action on undo",
+            3,
+            ["Act1", "Act2", "Act3"],
+            cost=cost("O(1)", 1, "pop"),
+            touched=[2],
+            option_costs=oc(A=("O(1)", 1), B=("O(n)", 3), C=("O(1)", 0), D=("O(1)", 1)),
+            code=["action = undo_stack.pop()", "action.invert()", "redo_stack.append(action)"],
+            outcomes={
+                "A": {"items": ["Act1", "Act2"], "ops": 1, "cost": "O(1)"},
+                "B": {"items": ["Act2", "Act3"], "ops": 3, "cost": "O(n)"},
+            },
+        ),
+        "st_s3": F(
+            "push undone action onto redo stack",
+            1,
+            ["Act3"],
+            cost=cost("O(1)", 1, "push"),
+            touched=[0],
+            option_costs=oc(A=("O(1)", 1), B=("O(1)", 0), C=("O(1)", 1), D=("O(1)", 1)),
+            code=["redo_stack = []", "# undo: redo_stack.append(action)", "# new edit: redo_stack.clear()"],
+            outcomes={"A": {"ops": 1, "cost": "O(1)"}, "B": {"items": [], "ops": 0, "cost": "O(1)"}},
+        ),
+        "st_s4": F(
+            "push small inverse action",
+            4,
+            ["Act1", "Act2", "Act3", "Act4"],
+            cost=cost("O(1)", 1, "push"),
+            touched=[3],
+            option_costs=oc(A=("O(1)", 1), B=("O(n)", 4), C=("O(1)", 0), D=("O(1)", 0)),
+            code=["undo_stack.append(inverse)", "# inverse holds old text, not whole doc", "batch keystrokes -> one action"],
+            outcomes={"A": {"ops": 1, "cost": "O(1)"}},
+        ),
+        "st_final": F(
+            "choose undo/redo design",
+            3,
+            ["Act1", "Act2", "Act3"],
+            cost=cost("O(1)", 1, "pop"),
+            touched=[2],
+            option_costs=oc(A=("O(1)", 1), B=("O(n)", 3), C=("O(1)", 1), D=("O(1)", 0)),
+            code=["undo_stack.append(a)", "undo: a = undo_stack.pop()", "redo: a = redo_stack.pop()"],
+            outcomes={"A": {"ops": 1, "cost": "O(1)"}},
+        ),
+        "st_ref_trace": F(
+            "trace undo stack after do A, do B, undo, do C",
+            2,
+            ["A", "C"],
+            cost=cost("O(1)", 1, "push"),
+            touched=[1],
+            option_costs=oc(A=("O(1)", 1), B=("O(1)", 1), C=("O(1)", 1), D=("O(1)", 0)),
+            code=["do A: undo=[A]", "do B: undo=[A,B]", "undo B; do C: undo=[A,C]"],
+            outcomes={
+                "A": {"ops": 1, "cost": "O(1)"},
+                "B": {"items": ["A", "B", "C"], "ops": 3, "cost": "O(1)"},
+                "C": {"items": ["B"], "ops": 1, "cost": "O(1)"},
+                "D": {"items": [], "ops": 0, "cost": "O(1)"},
+            },
+        ),
+    }
+    return apply_viz(case, viz)
