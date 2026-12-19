@@ -128,12 +128,56 @@ def grade_choice(case: Case, decision_id: str, choice_key: str) -> dict[str, Any
         "teaching_note": dp.teaching_note,
         "best_key": best.key,
         "best_text": best.text,
+        # Kept for older clients (only sent when the pick was not perfect) …
         "best_feedback": best.feedback if chosen.score < 5 else "",
+        # … while best_rationale is ALWAYS present so the UI can show the
+        # highest-scoring option's reasoning after every answer.
+        "best_rationale": best.feedback,
     }
     if stage_meta:
         result["stage"] = stage_meta["stage"]
         result["best_path_summary"] = stage_meta.get("best_path_summary", "")
     return result
+
+
+def resume_payload(
+    case: Case,
+    answers: list[dict[str, str]],
+    *,
+    step_index: int = 0,
+    stage: int | None = None,
+) -> dict[str, Any]:
+    """Validate raw answers against the case and return the graded resume state.
+
+    Raises ValueError for an unknown decision id or choice key. When every
+    decision in the case is answered the full graded report is embedded so a
+    reload after the last answer can rebuild the score screen.
+    """
+    by_id: dict[str, str] = {}
+    for a in answers:
+        by_id[a["decision_id"]] = a["choice_key"]
+
+    graded: list[dict[str, Any]] = []
+    for decision_id, choice_key in by_id.items():
+        g = grade_choice(case, decision_id, choice_key)
+        graded.append(
+            {"decision_id": decision_id, "choice_key": g["chosen_key"], "grade": g}
+        )
+
+    report = None
+    if by_id and len(by_id) == len(case.all_decision_points()):
+        report = grade_session(
+            case,
+            [{"decision_id": d, "choice_key": k} for d, k in by_id.items()],
+        )
+
+    return {
+        "case_id": case.id,
+        "answers": graded,
+        "step_index": max(0, int(step_index or 0)),
+        "stage": stage,
+        "report": report,
+    }
 
 
 def grade_session(case: Case, answers: list[dict[str, str]]) -> dict[str, Any]:
