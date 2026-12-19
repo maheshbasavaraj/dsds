@@ -32,23 +32,23 @@ def build() -> Case:
         structure="stack",
         story=(
             "You add Undo to a tiny text editor. The user types, deletes, and formats. "
-            "When they press Undo, the latest change should reverse first. Then they may "
-            "undo again, and later redo. You already practiced ordered lists; now the "
-            "key is which end you remove from, not only how items sit in memory."
+            "When they press Undo, the latest change should reverse first. They may undo "
+            "again, and later redo. You have practiced ordered lists. Now the key "
+            "question is which end you remove from, not only how items sit in memory."
         ),
         initial_problem=(
             "How should you store past actions so Undo always reverses the most recent "
             "remaining action?"
         ),
         data_description=(
-            "Each action can be done and undone (for example: insert text, delete text). "
-            "Undo reverses the newest action first. Redo brings back something you just undid. "
-            "A new edit after undo clears the redo path."
+            "Each action can be done and undone (for example, insert text or delete text). "
+            "Undo reverses the newest action first. Redo brings back something you just "
+            "undid. A new edit after undo clears the redo path."
         ),
         operations=[
             Operation("do_action", "User makes an edit.", "hot-path"),
-            Operation("undo", "Reverse the most recent action still active.", "hot-path", True),
-            Operation("redo", "Re-apply an action you undid.", "common"),
+            Operation("undo", "Reverse the latest action that has not been undone.", "hot-path", True),
+            Operation("redo", "Apply again an action you undid.", "common"),
         ],
         setup_decisions=[
             decision(
@@ -80,17 +80,17 @@ def build() -> Case:
             ),
             decision(
                 "st_setup_not_fifo",
-                "Why is a first-in, first-out line a poor default for undo?",
+                "Why is a queue (first in, first out) a poor choice for undo?",
                 [
                     opt("A",
                         "Because it would undo the oldest action first, which is not what users expect.",
                         5,
-                        "FIFO is great for waiting lines, not for undo.",
+                        "First-in, first-out is great for waiting lines, not for undo.",
                         "best"),
                     opt("B",
                         "Because a queue cannot store more than one item.",
                         1,
-                        "Queues can store many items. The problem is the order of removal.",
+                        "A queue can store many items. The problem is the order of removal.",
                         "trap"),
                     opt("C",
                         "Because undo must never reverse anything.",
@@ -98,9 +98,9 @@ def build() -> Case:
                         "Undo exists to reverse actions.",
                         "trap"),
                     opt("D",
-                        "Because FIFO and LIFO are the same order.",
+                        "Because first-in, first-out and last-in, first-out are the same order.",
                         1,
-                        "They are opposite ends.",
+                        "They are opposite ends of the line.",
                         "trap"),
                 ],
             ),
@@ -109,23 +109,23 @@ def build() -> Case:
             ConstraintStage(
                 stage=1,
                 title="One-level undo only",
-                scale_hint="MVP: undo just the last send/edit once",
+                scale_hint="First version: undo only the last action once",
                 narrative="First version only undoes the single last action. No multi-step history yet.",
                 constraint="Only one undo step. Keep the design as small as possible.",
-                best_path_summary="One slot holding the last action is enough.",
+                best_path_summary="One position holding the last action is enough.",
                 decision=decision(
                     "st_s1",
-                    "Simplest correct design for one-level undo?",
+                    "What is the simplest correct design for one-level undo?",
                     [
                         opt("A",
                             "Keep a single 'last action' record; clear it after undo.",
                             5,
-                            "One level needs one slot. Do not build a tall stack before you need depth.",
+                            "One level needs one position. Do not build a tall stack before you need depth.",
                             "best"),
                         opt("B",
                             "Build a complex multi-user history graph on day one.",
                             2,
-                            "Too much for one-level undo. Extra machinery without a requirement.",
+                            "Too much for one-level undo. Extra machinery without a need.",
                             "partial"),
                         opt("C",
                             "Use a queue so the oldest edit undoes first.",
@@ -135,7 +135,7 @@ def build() -> Case:
                         opt("D",
                             "Store nothing; undo always reloads the whole file from disk.",
                             2,
-                            "Possible but heavy and still needs a prior version to load.",
+                            "Possible, but heavy, and it still needs an older copy of the file to load.",
                             "partial"),
                     ],
                 ),
@@ -146,31 +146,31 @@ def build() -> Case:
                 scale_hint="Undo several times in a row",
                 narrative="Users want to walk back several edits, always undoing the newest remaining one.",
                 constraint="Many levels; always reverse the most recent remaining action.",
-                forces_reconsideration_of="Single last-action slot",
-                best_path_summary="Stack of actions (or inverse commands).",
+                forces_reconsideration_of="A single position holding only the last action",
+                best_path_summary="A stack of actions, or of commands that know how to undo themselves.",
                 decision=decision(
                     "st_s2",
-                    "What structure matches multi-step undo order?",
+                    "Which structure matches the order of multi-step undo?",
                     [
                         opt("A",
-                            "A stack: push when the user does an action; pop and reverse on undo.",
+                            "A stack: add each action to the top; on undo, take the top action off and reverse it.",
                             5,
-                            "LIFO stack is the standard model for undo history.",
+                            "A last-in, first-out stack is the standard model for undo history.",
                             "best"),
                         opt("B",
-                            "A queue: push at the back; undo from the front (oldest).",
+                            "A queue: add at the back; undo from the front (the oldest).",
                             1,
                             "Oldest-first is the opposite of undo.",
                             "trap"),
                         opt("C",
                             "A set of actions with no order.",
                             1,
-                            "Without order you cannot know which action is latest.",
+                            "Without order you cannot know which action is the latest.",
                             "trap"),
                         opt("D",
-                            "Only a hash map from action id to action, ignoring time order.",
+                            "Only a hash map (id to action), ignoring time order.",
                             2,
-                            "Maps help find by id, but undo still needs a newest-first order on top.",
+                            "A map finds an action by id, but undo still needs a newest-first order.",
                             "partial"),
                     ],
                 ),
@@ -183,17 +183,17 @@ def build() -> Case:
                     "After undo, redo should bring the action back. If the user types "
                     "something new after undo, the old redo path is discarded."
                 ),
-                constraint="Support redo; a new do after undo clears the future path.",
-                forces_reconsideration_of="Single stack that only pops forever",
-                best_path_summary="Undo stack + redo stack (or one list with a cursor).",
+                constraint="Support redo. A new edit after undo clears the redo path.",
+                forces_reconsideration_of="A single stack that only takes items off",
+                best_path_summary="An undo stack and a redo stack (or one list with a marker).",
                 decision=decision(
                     "st_s3",
                     "Where do undone actions go so redo can find them?",
                     [
                         opt("A",
-                            "Push them onto a second stack (redo); clear redo when the user does a new edit.",
+                            "Add them to a second stack (the redo stack); clear it when the user makes a new edit.",
                             5,
-                            "Two stacks (or list + cursor) give undo/redo with the usual editor rule.",
+                            "Two stacks, or one list with a marker, give undo and redo with the usual editor rule.",
                             "best"),
                         opt("B",
                             "Throw undone actions away; redo is impossible by design.",
@@ -203,12 +203,12 @@ def build() -> Case:
                         opt("C",
                             "Put undone actions at the bottom of the undo stack in random order.",
                             2,
-                            "Messy order makes redo rules hard to get right.",
+                            "Messy order makes the redo rules hard to get right.",
                             "partial"),
                         opt("D",
                             "Move them into a queue and redo from the oldest forever.",
                             1,
-                            "Wrong order again for typical redo.",
+                            "Wrong order again for normal redo.",
                             "trap"),
                     ],
                 ),
@@ -222,26 +222,27 @@ def build() -> Case:
                     "of memory. Most edits are small."
                 ),
                 constraint="Keep history light enough for long sessions.",
-                forces_reconsideration_of="Full document snapshot on every key",
-                best_path_summary="Store inverse commands (or small diffs); batch typing.",
+                forces_reconsideration_of="A full copy of the document on every key",
+                best_path_summary="Store small undo records, or group many keystrokes into one action.",
                 decision=decision(
                     "st_s4",
-                    "Better stack contents for memory?",
+                    "What should you store on the stack to save memory?",
                     [
                         opt("A",
-                            "Store small action records that know how to undo themselves; batch many keystrokes into one action.",
+                            "Store small action records that know how to undo themselves; "
+                            "group many keystrokes into one action.",
                             5,
-                            "Command / inverse actions keep history smaller than full copies every time.",
+                            "Small undo records keep history lighter than a full copy every time.",
                             "best"),
                         opt("B",
                             "Copy the entire document into the stack after every keypress.",
                             2,
-                            "Simple and correct for tiny docs; gets heavy fast.",
+                            "Simple and correct for tiny documents, but it gets heavy fast.",
                             "partial"),
                         opt("C",
                             "Store nothing on the stack; guess the previous text.",
                             1,
-                            'Not reliable.  Think about the access order this option would create.',
+                            "Not reliable. Guesswork cannot bring back text the user deleted.",
                             "trap"),
                         opt("D",
                             "Only store the file name, never the edit.",
@@ -255,15 +256,16 @@ def build() -> Case:
         closing_decisions=[
             decision(
                 "st_final",
-                "Best overall design for local editor undo/redo?",
+                "Which design fits undo and redo in a local editor?",
                 [
                     opt("A",
-                        "Undo stack of inverse actions plus a redo stack (or history list + cursor).",
+                        "An undo stack of actions that undo themselves, plus a redo "
+                        "stack (or a history list with a marker).",
                         5,
-                        "Matches LIFO undo, redo, and clear-future-on-new-edit.",
+                        "It matches last-in, first-out undo, redo, and clearing redo after a new edit.",
                         "best"),
                     opt("B",
-                        "A single FIFO queue of all actions forever.",
+                        "A single first-in, first-out queue of all actions forever.",
                         1,
                         "Wrong removal order for undo.",
                         "trap"),
@@ -289,17 +291,17 @@ def build() -> Case:
                     opt("A",
                         "A then C (B was undone and then dropped when C happened).",
                         5,
-                        "Redo held B after undo; new do C clears redo; undo has A, then C.",
+                        "Redo held B after undo. A new edit C clears redo, so undo has A, then C.",
                         "best"),
                     opt("B",
-                        "A, B, and C all still on undo.",
+                        "A, B, and C, all still on undo.",
                         2,
-                        "B should not remain on undo after it was undone and replaced by a new branch.",
+                        "B should not stay on undo after it was undone and replaced by a new edit.",
                         "partial"),
                     opt("C",
                         "Only B.",
                         1,
-                        "Does not match the sequence.",
+                        "That does not match the sequence.",
                         "trap"),
                     opt("D",
                         "Empty always.",
@@ -310,29 +312,35 @@ def build() -> Case:
             ),
         ],
         expected_reasoning=[
-            "Undo newest first → LIFO.",
-            "One level → one slot; many levels → stack.",
-            "Redo → second stack / cursor; new edit clears future.",
-            "Store inverses or diffs, not only giant snapshots.",
+            "Undo newest first → last in, first out.",
+            "One level → one position; many levels → a stack.",
+            "Redo → a second stack or a marker; a new edit clears redo.",
+            "Store small undo records, not a full copy every time.",
         ],
         common_misconceptions=[
             Misconception(
                 "Undo should use a queue because actions happen in time order.",
                 "Time order feels like a line.",
-                "Removal order for undo is reverse time order.",
-                "Separate storage order from undo order.",
+                "Undo removes actions in reverse time order.",
+                "Separate the order you store items from the order undo needs.",
             ),
         ],
         candidates=[
-            CandidateStructure("Stack (+ redo stack)", "LIFO undo/redo", "Need oldest-first processing", is_strong_fit=True),
-            CandidateStructure("Queue", "FIFO waiting lines", "Undo button", is_common_trap=True),
+            CandidateStructure(
+                "Stack (+ redo stack)",
+                "Last-in, first-out undo and redo",
+                "Need oldest-first processing",
+                is_strong_fit=True,
+            ),
+            CandidateStructure("Queue", "First-in, first-out waiting lines", "Undo button", is_common_trap=True),
             CandidateStructure("Array of chars only", "Document text", "History of actions", is_common_trap=True),
         ],
         tradeoff_discussion=(
-            "Stacks match undo. Queues match fair waiting. Same 'list of items', different end you remove from."
+            "Stacks match undo. Queues match fair waiting. Both hold a list of items; "
+            "the difference is which end you remove from."
         ),
         instructor_notes="Physically stack plates. Students should feel LIFO before the word stack.",
-        extension_challenge="How would multi-user undo on one shared doc change this design?",
+        extension_challenge="How would multi-user undo on one shared document change this design?",
         dna=DecisionDNA(
             insertion=Intensity.HIGH,
             deletion=Intensity.HIGH,
@@ -426,7 +434,11 @@ def undo():
             cost=cost("O(1)", 1, "push"),
             touched=[3],
             option_costs=oc(A=("O(1)", 1), B=("O(n)", 4), C=("O(1)", 0), D=("O(1)", 0)),
-            code=["undo_stack.append(inverse)", "# inverse holds old text, not whole doc", "batch keystrokes -> one action"],
+            code=[
+                "undo_stack.append(inverse)",
+                "# inverse holds old text, not whole doc",
+                "batch keystrokes -> one action",
+            ],
             outcomes={"A": {"ops": 1, "cost": "O(1)"}},
         ),
         "st_final": F(

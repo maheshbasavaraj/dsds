@@ -21,6 +21,7 @@ const state = {
   earned: 0,
   maximum: 0,
   pendingGrade: null,
+  demo: null, // { decisionId, key, graded } — the answered question's animated demo
   selectedKey: null,
   busy: false,
   inflight: null, // decision id whose grade request is in flight
@@ -390,11 +391,6 @@ async function clearServerSession(caseId) {
   catch { /* nothing saved or old server */ }
 }
 
-/* one deterministic hue per unit, so every case card has its own identity */
-function unitHue(i) {
-  return (196 + i * 47) % 360;
-}
-
 /* ---- progress export / import (validated against known case ids) ---- */
 function sanitizeProgress(raw, knownIds) {
   const source = raw && typeof raw === "object" && raw.cases && typeof raw.cases === "object"
@@ -551,6 +547,7 @@ function renderHomeEmpty() {
 
 function renderHome() {
   setPlayChrome(false);
+  setDemoChrome(false);
   const cases = state.cases;
   const progress = loadProgress();
   const done = cases.filter((c) => progress[c.id] && progress[c.id].percent != null);
@@ -560,99 +557,80 @@ function renderHome() {
     : 0;
   const currentUnit = loadUnit();
   state.currentUnit = currentUnit;
-  const labels = ["Arrays", "Linked lists", "Stack", "Queue", "Map & set", "Heap"];
 
   $main().innerHTML = `
-    <section class="hero">
-      <p class="eyebrow"><i class="live" aria-hidden="true"></i> ${cases.length}-UNIT PROGRESSIVE TRACK</p>
-      <h1 id="home-title" tabindex="-1">Learn data structures by <em>choosing under pressure</em></h1>
-      <p>
-        Work through a clear path: arrays → linked lists → stack → queue →
-        hash maps &amp; sets → heaps. Each case is about
-        <strong>which structure fits the operations</strong>,
-        not vague product strategy. Pick A–D, get a score from 1–5, learn why.
-      </p>
-      <div class="how">
+    <div class="home">
+      <section class="home-hero">
+        <h1 id="home-title" tabindex="-1">Learn data structures by choosing.</h1>
+        <p class="lead">Short real-world scenarios. Pick the structure that fits, watch it work, and learn why — one choice at a time.</p>
+      </section>
+
+      <section class="track-bar" aria-label="Track progress">
+        <div class="track-ring">
+          <svg viewBox="0 0 84 84" aria-hidden="true" focusable="false">
+            <circle cx="42" cy="42" r="34" class="trk"/>
+            <circle cx="42" cy="42" r="34" class="val" style="stroke-dasharray:213.6;stroke-dashoffset:${
+              213.6 - 213.6 * (avg / 100)}"/>
+          </svg>
+          <b>${avg}<sup>%</sup></b>
+        </div>
+        <div class="track-copy">
+          <h2>${done.length ? "Your progress" : "Start the track"}</h2>
+          <p>${
+            done.length
+              ? `${done.length} of ${cases.length} units complete · average ${avg}%${
+                  nextUp ? ` · next: ${esc(nextUp.title)}` : " · track complete"
+                }`
+              : `${cases.length} units in order. Each one takes a few minutes.`
+          }</p>
+          <details class="track-tools">
+            <summary>Progress tools</summary>
+            <div class="pp-tools">
+              <button class="btn btn-ghost btn-sm" type="button" data-action="export-progress">Export progress</button>
+              <label class="btn btn-ghost btn-sm" for="import-progress">Import progress
+                <input id="import-progress" type="file" accept="application/json,.json" data-action="import-progress" hidden />
+              </label>
+            </div>
+          </details>
+        </div>
+        ${
+          nextUp
+            ? `<a class="btn btn-primary pp-cta" href="${DSDS_BASE}/play/${esc(nextUp.id)}" data-nav="play">
+                ${done.length ? "Continue" : "Start unit 1"} →</a>`
+            : ""
+        }
+      </section>
+
+      ${renderReviewSection()}
+
+      <div class="case-grid">
         ${cases
           .map((c, i) => {
-            const p = progress[c.id];
-            const state_ = p && p.percent != null ? "done" : c === nextUp ? "next" : "";
-            return `<span class="chip track-chip ${state_} ${c.id === currentUnit ? "current" : ""}" style="--uh:${unitHue(i)}" data-unit="${esc(c.id)}">
-              <b>${i + 1}</b>${esc(labels[i] || c.title)}</span>`;
+            const p = progress[c.id] || {};
+            const complete = p.percent != null;
+            const pct = complete ? Math.max(0, Math.min(100, Number(p.percent) || 0)) : 0;
+            const dots = Array.from(
+              { length: 5 },
+              (_, k) => `<i class="${complete && pct >= (k + 1) * 20 - 10 ? "on" : ""}"></i>`
+            ).join("");
+            return `
+        <a class="case-card ${complete ? "is-complete" : c === nextUp ? "is-next" : ""} ${c.id === currentUnit ? "is-current" : ""}"
+           href="${DSDS_BASE}/play/${esc(c.id)}" data-nav="play" data-case="${esc(c.id)}">
+          <span class="cc-top">
+            <span class="cc-unit">Unit ${i + 1}</span>
+            <span class="cc-level">Level ${c.difficulty}</span>
+          </span>
+          <h2>${esc(c.title)}</h2>
+          <p class="blurb">${esc(c.blurb)}</p>
+          <span class="cc-foot">
+            <span class="progress-dots" aria-hidden="true">${dots}</span>
+            <span class="sr-only">${complete ? `${pct}% complete` : "Not started"}</span>
+            <span class="cc-go">${complete ? "Play again" : c === nextUp && done.length ? "Continue" : "Start"} →</span>
+          </span>
+        </a>`;
           })
           .join("")}
       </div>
-    </section>
-
-    <section class="progress-panel" aria-label="Track progress">
-      <div class="pp-ring">
-        <svg viewBox="0 0 84 84" aria-hidden="true" focusable="false">
-          <circle cx="42" cy="42" r="34" class="trk"/>
-          <circle cx="42" cy="42" r="34" class="val" style="stroke-dasharray:213.6;stroke-dashoffset:${
-            213.6 - 213.6 * (avg / 100)}"/>
-        </svg>
-        <b>${avg}<sup>%</sup></b>
-      </div>
-      <div class="pp-txt">
-        <h3>${done.length ? "Your progress" : "Start the track"}</h3>
-        <p>${
-          done.length
-            ? `<strong>${done.length} of ${cases.length}</strong> units completed · average score <strong>${avg}%</strong>. ${
-                nextUp ? `Next up: <strong>${esc(nextUp.title)}</strong>.` : "Track complete."
-              }`
-            : "Work through the units in order. Every answer is scored 1–5 and explained immediately."
-        }</p>
-        <div class="pp-tools">
-          <button class="btn btn-ghost btn-sm" type="button" data-action="export-progress">Export progress</button>
-          <label class="btn btn-ghost btn-sm" for="import-progress">Import progress
-            <input id="import-progress" type="file" accept="application/json,.json" data-action="import-progress" hidden />
-          </label>
-        </div>
-      </div>
-      ${
-        nextUp
-          ? `<a class="btn btn-primary pp-cta" href="${DSDS_BASE}/play/${esc(nextUp.id)}" data-nav="play">
-              ${done.length ? "Continue" : "Start Unit 1"} →</a>`
-          : ""
-      }
-    </section>
-
-    ${renderReviewSection()}
-
-    <p class="track-label">Curriculum track — ${
-      done.length ? `${done.length} of ${cases.length} complete` : "start at Unit 1"
-    }${currentUnit ? ` · current unit: <strong>${esc((cases.find((c) => c.id === currentUnit) || {}).title || currentUnit)}</strong>` : ""}</p>
-
-    <div class="case-grid">
-      ${cases
-        .map((c, i) => {
-          const p = progress[c.id] || {};
-          const complete = p.percent != null;
-          const hue = unitHue(i);
-          return `
-        <a class="case-card ${complete ? "is-complete" : c === nextUp ? "is-next" : ""} ${c.id === currentUnit ? "is-current" : ""}"
-           href="${DSDS_BASE}/play/${esc(c.id)}" data-nav="play" data-case="${esc(c.id)}" style="--uh:${hue}">
-          <div class="cc-art" aria-hidden="true">
-            ${Array.from({ length: 5 }, (_, k) => `<i style="--k:${k}"></i>`).join("")}
-          </div>
-          <div class="meta">
-            <span class="unit-badge">Unit ${i + 1}</span>
-            <span>${esc(c.episode || c.domain)}</span>
-            <span>·</span>
-            <span>L${c.difficulty}</span>
-            ${complete ? `<span class="done-flag">✓ ${p.percent}%</span>` : ""}
-            ${c.id === currentUnit ? `<span class="current-flag">▶ current</span>` : ""}
-          </div>
-          <h2>${esc(c.title)}</h2>
-          <p class="blurb">${esc(c.blurb)}</p>
-          <div class="stats">
-            <span>${c.decision_count} decisions</span>
-            <span>${c.stage_count} stages</span>
-            <span class="go ${c === nextUp && !complete ? "is-next-go" : ""}">${complete ? "Play again" : c === nextUp ? "Continue →" : "Start →"}</span>
-          </div>
-        </a>`;
-        })
-        .join("")}
     </div>
   `;
   updatePill();
@@ -675,11 +653,24 @@ function renderHome() {
   });
 }
 
-/** Play view chrome: full-height two-column stage on desktop, normal flow on phones. */
+/* Play view chrome: normal page flow with a sticky top strip. */
 function setPlayChrome(on) {
   document.body.classList.toggle("is-play", !!on);
-  const main = $main();
-  if (main) main.classList.toggle("play-main", !!on);
+  document.body.classList.toggle("is-page", !on);
+  if (!on) setDemoChrome(false);
+}
+
+/** Demo view: after a choice, the visualizer takes over and every other panel hides. */
+function setDemoChrome(on) {
+  document.body.classList.toggle("is-demo", !!on);
+}
+
+/** The story + preview + briefing live in one fold: open on desktop, closed on phones. */
+function syncCtxFold(open) {
+  const details = document.querySelector(".ctx-fold");
+  if (!details) return;
+  if (typeof open === "boolean") details.open = open;
+  else details.open = window.matchMedia("(min-width: 941px)").matches;
 }
 
 /** Skip the legacy intro/ops slots: the first rendered step is the first decision. */
@@ -886,6 +877,112 @@ function oneSentence(text) {
 }
 
 /* ---------------- play screen ---------------- */
+function playHeaderHtml(decNo, total, done, pct, compact) {
+  const title = esc(state.caseData.title);
+  const mode = state.practice ? ` <em class="mode-tag">review missed</em>` : "";
+  const brand = compact
+    ? `<a class="brand demo-brand" href="${DSDS_BASE}/" data-nav="home" aria-label="DSDS home"><span class="brand-mark" aria-hidden="true">DSDS</span></a>`
+    : "";
+  return `
+    <div class="${compact ? "demo-head" : "play-progress"}">
+      <div class="${compact ? "demo-head-row" : "progress-label"}">
+        ${brand}
+        <h1 class="pl-title">${title}${mode}</h1>
+        <span class="pl-count"><b>Question ${decNo || 1} of ${total}</b></span>
+      </div>
+      <div class="progress-bar" role="progressbar" aria-valuemin="0" aria-valuemax="${total}" aria-valuenow="${done}" aria-label="Questions answered"><div class="progress-fill" style="width:${pct}%"></div></div>
+    </div>`;
+}
+
+/** Short verdict line for the demo caption. */
+function shortVerdict(graded) {
+  if (!graded) return "Result";
+  if (graded.is_best) return "Best answer";
+  if (graded.score >= 3) return "Close — a better option exists";
+  return "Not the best fit";
+}
+
+/** One readable sentence explaining the best choice. */
+function demoWhy(graded) {
+  if (!graded) return "";
+  return oneSentence(graded.best_feedback || graded.best_rationale || graded.feedback || "");
+}
+
+/** A short story teaser shown above the question on small screens. */
+function storyTeaser(step) {
+  const s = step.stage;
+  const text = (s && s.narrative) || (state.caseData && state.caseData.story) || "";
+  if (!text) return "";
+  const flat = String(text).replace(/\s+/g, " ").trim();
+  const short = flat.length > 220 ? `${flat.slice(0, 217).trimEnd()}…` : flat;
+  return `<p class="story-teaser">${esc(short)}</p>`;
+}
+
+/** Demo view: only a slim header, the large visualizer, the caption and Continue. */
+function renderDemo(decision, { decNo, total, done, pct }) {
+  const graded = state.pendingGrade;
+  const key = state.selectedKey;
+  const spec = vizSpecOf(decision);
+  const op = decision.operation || (spec && spec.op) || "";
+  const ops = chosenOps(decision);
+  const live = ops != null
+    ? `<span class="viz-live" data-viz-live><b data-live-n data-live-to="${ops}">${ops}</b> ${esc(opsUnit(ops, costUnit(decision)))}</span>`
+    : "";
+  const why = demoWhy(graded);
+  const bestLine = !graded.is_best && graded.best_text
+    ? `<p class="demo-best"><span class="best-label">Best:</span> <b>${esc(graded.best_key)}</b> — ${esc(graded.best_text)}</p>`
+    : "";
+  const more = [];
+  if (graded.teaching_note) {
+    more.push(`<p><strong>Takeaway:</strong> ${esc(graded.teaching_note)}</p>`);
+  }
+  if (graded.best_path_summary) {
+    more.push(`<p><strong>Design so far:</strong> ${esc(graded.best_path_summary)}</p>`);
+  }
+  return `
+    <div class="demo-shell" data-demo="${esc(decision.id)}" data-demo-key="${esc(key || "")}">
+      ${playHeaderHtml(decNo, total, done, pct, true)}
+      <div class="demo-stage" data-viz-stage aria-label="Animated structure demo">
+        <p class="sr-only viz-alt" id="viz-state-text">${esc(vizSummary(decision))}</p>
+        <div id="viz-panel" class="demo-viz" aria-hidden="true"></div>
+      </div>
+      <section class="demo-caption" role="status" aria-live="polite" aria-atomic="true" data-demo-caption>
+        <div class="demo-score">
+          <span class="score-dots" aria-hidden="true">${scoreDots(graded.score)}</span>
+          <span class="score-num">${graded.score}/5</span>
+          <span class="demo-verdict">${esc(shortVerdict(graded))}</span>
+          ${live}
+        </div>
+        ${why ? `<p class="demo-why"><span class="why-label">Why:</span> ${esc(why)}</p>` : ""}
+        ${bestLine}
+        ${more.length ? `<details class="demo-more"><summary>More detail</summary>${more.join("")}</details>` : ""}
+      </section>
+      <div class="demo-actions">
+        <button class="btn btn-primary btn-lg" type="button" data-action="next-after-grade">Continue →</button>
+      </div>
+    </div>`;
+}
+
+/** Mount a fresh visualizer inside the demo stage and return the instance (or null). */
+function mountDemoViz(decision) {
+  const host = document.getElementById("viz-panel");
+  if (!host) return null;
+  const spec = vizSpecOf(decision);
+  const api = window.DSDSViz;
+  if (!spec || !api || typeof api.create !== "function") return null;
+  try {
+    const inst = api.create(host);
+    if (!inst || typeof inst.render !== "function") throw new Error("viz instance has no render()");
+    inst.render(spec);
+    state.vizInstance = inst;
+    host.classList.add("has-viz");
+    return inst;
+  } catch {
+    state.vizInstance = null;
+    return null;
+  }
+}
+
 function renderPlay() {
   normalizeStepIndex();
   const step = state.steps[state.stepIndex];
@@ -902,43 +999,66 @@ function renderPlay() {
   const pct = total ? Math.round((100 * done) / total) : 0;
   const decision = step.decision;
 
-  $main().innerHTML = `
-    <div class="progress-wrap play-progress">
-      <div class="progress-label">
-        <h1 class="pl-title">${esc(state.caseData.title)}${
-          state.practice ? ` <em class="mode-tag">review missed</em>` : ""
-        }</h1>
-        <span class="pl-count">
-          <b>Decision ${decNo || 1} of ${total}</b>
-          <span data-progress>${done}/${total} answered</span>
-        </span>
-      </div>
-      <div class="progress-bar" role="progressbar" aria-valuemin="0" aria-valuemax="${total}" aria-valuenow="${done}" aria-label="Decisions answered"><div class="progress-fill" style="width:${pct}%"></div></div>
-      ${
-        state.resumed
-          ? `<p class="resume-note">▶ Resumed where you left off — your earlier answers are restored.</p>`
-          : ""
+  // Demo: an answered question shows only the animated structure, caption and Continue.
+  if (state.demo && state.pendingGrade && state.demo.decisionId === decision.id) {
+    setDemoChrome(true);
+    $main().innerHTML = renderDemo(decision, { decNo: decNo || 1, total, done, pct });
+    updatePill();
+    updateReviewPill();
+    const inst = mountDemoViz(decision);
+    wirePlayHandlers(step);
+    if (!inst) {
+      // No viz spec / engine: the caption alone is the clean result card.
+      const stage = $main().querySelector("[data-viz-stage]");
+      if (stage) stage.remove();
+      state.demo.vizFailed = true;
+    } else {
+      const cont = $main().querySelector("[data-action='next-after-grade']");
+      if (cont) {
+        try { cont.focus({ preventScroll: true }); } catch { cont.focus(); }
       }
-    </div>
+      const graded = state.pendingGrade;
+      announce(`Score ${graded.score} out of 5. Demo: ${shortVerdict(graded)}. ${demoWhy(graded)}`);
+      // #15 animate the chosen outcome — right or wrong, so the student sees what happens.
+      playGradeAnim(decision, state.selectedKey);
+    }
+    return;
+  }
+  setDemoChrome(false);
+
+  $main().innerHTML = `
+    ${playHeaderHtml(decNo || 1, total, done, pct, false)}
+    ${
+      state.resumed
+        ? `<p class="resume-note">Resumed where you left off — your earlier answers are restored.</p>`
+        : ""
+    }
     <div class="play-grid">
-      <div class="play-col play-left" data-col="story">
-        ${renderStory(step)}
-        ${renderVizCard(decision)}
-        ${renderBriefingFold()}
-      </div>
       <div class="play-col play-right" data-col="options">
+        ${storyTeaser(step)}
         ${renderDecisionBody(decision, step.section || "")}
       </div>
+      <details class="play-col play-left ctx-fold" data-col="context">
+        <summary>Story &amp; structure</summary>
+        <div class="ctx-body">
+          ${renderStory(step)}
+          ${renderVizCard(decision)}
+          ${renderBriefingFold()}
+        </div>
+      </details>
     </div>
   `;
-  mountViz(decision);
+  syncCtxFold();
+  if (!state.vizInstance || !document.getElementById("viz-panel")?.classList.contains("has-viz")) {
+    mountViz(decision);
+  }
   wirePlayHandlers(step);
   updatePill();
   updateReviewPill();
   focusForStep(step);
   if (state.lastAnnouncedStep !== state.stepIndex) {
     state.lastAnnouncedStep = state.stepIndex;
-    announceProgress(`Decision ${decNo || 1} of ${total}.`);
+    announceProgress(`Question ${decNo || 1} of ${total}.`);
   }
 }
 
@@ -962,7 +1082,7 @@ function renderStory(step) {
   const s = step.stage;
   if (s) {
     return `
-      <section class="panel story-card" aria-label="Stage story">
+      <section class="story-card" aria-label="Stage story">
         <p class="story-kicker">Stage ${esc(s.stage)}</p>
         <h2 class="story-title">${esc(s.title)}</h2>
         ${s.scale_hint ? `<p class="muted scale-hint">Scale: ${esc(s.scale_hint)}</p>` : ""}
@@ -981,7 +1101,7 @@ function renderStory(step) {
   const c = state.caseData || {};
   // The case title already sits in the progress row; skip the duplicate heading.
   return `
-    <section class="panel story-card" aria-label="Case story">
+    <section class="story-card" aria-label="Case story">
       <p class="story-kicker">${esc(step.section || "Setup")}</p>
       ${c.story ? `<p class="story">${esc(c.story)}</p>` : ""}
       ${
@@ -1002,11 +1122,6 @@ function renderVizCard(decision) {
   const cost = decision.cost || (spec && spec.cost) || null;
   const costLabel = cost && typeof cost === "object" ? cost.label : cost;
   if (!spec && !op && !costLabel) return "";
-  const locked = !!state.pendingGrade;
-  const ops = locked ? chosenOps(decision) : null;
-  const live = locked && ops != null
-    ? `<span class="viz-live" data-viz-live><b data-live-n data-live-to="${ops}">${ops}</b> ${esc(opsUnit(ops, costUnit(decision)))}</span>`
-    : "";
   // viz.js draws its own header (structure · op · n · cost); show our chips only
   // when there is no visualizer to draw them, so the panel header never doubles.
   const chips = vizLive
@@ -1014,9 +1129,9 @@ function renderVizCard(decision) {
     : `${`<span class="viz-op">${esc(op || (spec && spec.structure) || "Structure")}</span>`}${
         nRaw != null ? `<span class="viz-n">n = ${esc(nRaw)}</span>` : ""
       }${costLabel ? `<span class="viz-cost">${esc(costLabel)}</span>` : ""}`;
-  const head = chips || live ? `<header class="viz-head">${chips}${live}</header>` : "";
+  const head = chips ? `<header class="viz-head">${chips}</header>` : "";
   return `
-    <section class="panel viz-card${vizLive ? " has-viz" : ""}" aria-label="Structure visualizer">
+    <section class="viz-card${vizLive ? " has-viz" : ""}" aria-label="Structure visualizer">
       ${head}
       <p class="sr-only viz-alt" id="viz-state-text">${esc(vizSummary(decision))}</p>
       <div id="viz-panel" class="viz-panel" aria-hidden="true"></div>
@@ -1105,82 +1220,25 @@ function renderOps(c, { embedded = false } = {}) {
   `;
 }
 
-/** Right column: prompt + options (cost badges, inline ✓/✗ result) + short summary. */
+/** Right column: prompt + full-width option cards. After a choice the demo takes over. */
 function renderDecisionBody(d, sectionLabel) {
-  const graded = state.pendingGrade;
-  const locked = !!graded;
   const err = state.answerError && state.answerError.decisionId === d.id ? state.answerError : null;
   const promptId = `prompt-d${d.id}`;
   const kbdId = `kbd-d${d.id}`;
-  const fbId = `fb-d${d.id}`;
   const errId = `err-d${d.id}`;
 
   const opts = (d.options || [])
     .map((o) => {
-      let cls = "opt-btn";
-      let inline = "";
-      if (locked && state.selectedKey === o.key) {
-        const ok = !!graded.is_best;
-        cls += ok ? " selected best-reveal" : " selected wrong-pick";
-        const sentence =
-          oneSentence(graded.feedback) || (ok ? "That is the best answer here." : "That option costs more here.");
-        inline = `
-          <div class="opt-result ${ok ? "good" : "bad"}" data-result-for="${esc(o.key)}">
-            <span class="ir-mark" aria-hidden="true">${ok ? "✓" : "✗"}</span>
-            <span class="ir-text">${esc(sentence)}</span>
-          </div>`;
-      } else if (locked && o.key === graded.best_key && !graded.is_best) {
-        cls += " best-reveal";
-      }
       return `
         <div class="opt-wrap" data-option="${esc(o.key)}">
-          <button class="${cls}" type="button" role="radio" data-choice="${esc(o.key)}" ${locked ? "disabled" : ""} aria-checked="${
-            locked && state.selectedKey === o.key ? "true" : "false"
-          }" aria-pressed="${locked && state.selectedKey === o.key ? "true" : "false"}">
-            <span class="opt-key">${esc(o.key)}</span>
+          <button class="opt-btn" type="button" role="radio" data-choice="${esc(o.key)}" aria-checked="false" aria-pressed="false">
+            <span class="opt-key" aria-hidden="true">${esc(o.key)}</span>
             <span class="opt-text">${esc(o.text)}</span>
-            ${costBadge(d, o.key, locked)}
+            ${costBadge(d, o.key, false)}
           </button>
-          ${inline}
         </div>`;
     })
     .join("");
-
-  let fb = "";
-  if (graded) {
-    const sc = scoreClass(graded.score);
-    const rationale = graded.best_feedback || graded.best_rationale || "";
-    const extras = [];
-    if (graded.teaching_note) {
-      extras.push(`<p class="fb-note"><strong>Takeaway:</strong> ${esc(graded.teaching_note)}</p>`);
-    }
-    if (graded.best_path_summary) {
-      extras.push(`<div class="best-path"><strong>Design so far (best path):</strong> ${esc(graded.best_path_summary)}</div>`);
-    }
-    fb = `
-      <div class="feedback ${sc}" id="${esc(fbId)}" role="status" aria-live="polite">
-        <div class="score-row">
-          <span class="score-dots" aria-hidden="true">${scoreDots(graded.score)}</span>
-          <span class="score-num">${graded.score}/5</span>
-          ${graded.tag ? `<span class="tag">${esc(graded.tag)}</span>` : ""}
-          <span class="lock-flag" title="One grade per decision">locked</span>
-        </div>
-        <div class="best-answer">
-          <strong>${graded.is_best ? "Best answer — you picked it" : "Best answer"} (5/5):</strong>
-          <span class="ba-opt">[${esc(graded.best_key)}] ${esc(graded.best_text)}</span>
-          ${
-            rationale
-              ? `<div class="ba-why"><span class="ba-label">Why it's the best:</span> ${esc(rationale)}</div>`
-              : ""
-          }
-        </div>
-        ${extras.length ? `<details class="fb-more"><summary>More detail</summary>${extras.join("")}</details>` : ""}
-        <div class="btn-row">
-          <button class="btn btn-primary" type="button" data-action="next-after-grade">Continue</button>
-        </div>
-        <p class="kbd-hint">Keys: <kbd>Enter</kbd> continue</p>
-      </div>`;
-  }
 
   const errBox = err
     ? `
@@ -1193,25 +1251,21 @@ function renderDecisionBody(d, sectionLabel) {
       </div>`
     : "";
 
-  const describedBy = locked ? fbId : err ? errId : kbdId;
+  const describedBy = err ? errId : kbdId;
 
   return `
-    <div class="panel decision-panel" data-section="${esc(sectionLabel || "")}">
-      <p class="prompt" id="${esc(promptId)}">${esc(d.prompt)}</p>
-      <div class="options${locked ? " is-locked" : ""}" data-decision="${esc(d.id)}" role="radiogroup" aria-labelledby="${esc(promptId)}" aria-describedby="${esc(describedBy)}">${opts}</div>
-      ${
-        locked
-          ? ""
-          : `<p class="kbd-hint" id="${esc(kbdId)}">Keys: <kbd>A</kbd>–<kbd>D</kbd> pick an option · <kbd>Enter</kbd> confirm</p>`
-      }
+    <div class="decision-panel" data-section="${esc(sectionLabel || "")}">
+      <p class="prompt" id="${esc(promptId)}" role="heading" aria-level="2">${esc(d.prompt)}</p>
+      <div class="options" data-decision="${esc(d.id)}" role="radiogroup" aria-labelledby="${esc(promptId)}" aria-describedby="${esc(describedBy)}">${opts}</div>
+      <p class="sr-only" id="${esc(kbdId)}">Keys: A to D pick an option, Enter confirms.</p>
       ${errBox}
-      ${fb}
     </div>
   `;
 }
 
 function advance() {
   state.pendingGrade = null;
+  state.demo = null;
   state.selectedKey = null;
   state.answerError = null;
   state.stepIndex += 1;
@@ -1311,16 +1365,15 @@ async function submitAnswer(decision, key) {
     });
     if (!grade || typeof grade !== "object") throw new Error("Empty grade response");
     state.pendingGrade = grade;
+    state.demo = { decisionId: decision.id, key, graded: grade };
     state.answers.push({ decision_id: decision.id, choice_key: key, grade });
     state.earned += Number(grade.weighted) || 0;
     state.maximum += Number(grade.max_weighted) || 0;
     state.resumed = false;
-    renderPlay(); // options render disabled from here on
+    renderPlay(); // switches to the animated demo of the chosen option
     persistSession(); // saves graded answers + cursor
-    announce(`Score ${grade.score} out of 5. Best answer: ${grade.best_key}.`);
-    // #31 count ops up beside every option; #15 animate the chosen outcome.
+    // #31 count the live ops up; #15 the chosen outcome animates inside renderPlay's demo.
     animateOps($main());
-    playGradeAnim(decision, key);
   } catch (err) {
     state.selectedKey = null;
     const msg =
@@ -1456,6 +1509,7 @@ async function finishCase() {
 
 function renderReport() {
   setPlayChrome(false);
+  setDemoChrome(false);
   const r = state.report;
   if (!r) {
     navigate("/", { replace: true });
@@ -1467,48 +1521,32 @@ function renderReport() {
     .map((a) => a.decision_id);
   const nextCase = nextCaseFor(r.case_id);
   const answers = (r.answers || [])
-    .map((a) => {
-      const star = a.is_best ? "★" : "·";
+    .map((a, i) => {
       const markCls = a.score >= 5 ? "good" : a.score >= 3 ? "mid" : "low";
-      return `<li>
-        <div class="q">${esc(a.prompt)}</div>
-        <div>
-          <span class="mark ${markCls}">${star} ${a.score}/5</span>
-          You chose <strong>${esc(a.chosen_key)}</strong>: ${esc(a.chosen_text)}
-          ${
-            !a.is_best
-              ? `<div class="muted" style="margin-top:0.25rem">Best was <strong>${esc(
-                  a.best_key
-                )}</strong>: ${esc(a.best_text)}</div>`
-              : ""
-          }
+      const why = oneSentence(a.best_rationale || a.best_feedback || a.feedback || "");
+      return `<li class="ans-row">
+        <div class="ans-head">
+          <span class="ans-no">Q${i + 1}</span>
+          <span class="score-dots" aria-hidden="true">${scoreDots(a.score)}</span>
+          <span class="mark ${markCls}">${a.score}/5</span>
         </div>
+        <p class="ans-prompt">${esc(a.prompt)}</p>
+        <p class="ans-choose">You chose <b>${esc(a.chosen_key)}</b> ${esc(a.chosen_text)}</p>
+        ${
+          !a.is_best
+            ? `<p class="ans-best">Best was <b>${esc(a.best_key)}</b> ${esc(a.best_text)}</p>`
+            : ""
+        }
+        ${why ? `<p class="ans-why">${esc(why)}</p>` : ""}
       </li>`;
     })
     .join("");
 
-  const weak =
-    (r.weak || []).length > 0
-      ? `<div class="debrief-section">
-          <h3>Focus review</h3>
-          <ul class="answer-list">
-            ${r.weak
-              .map(
-                (w) =>
-                  `<li><strong>${w.score}/5</strong> — ${esc(w.prompt)}<div class="muted">${esc(
-                    w.feedback
-                  )}</div></li>`
-              )
-              .join("")}
-          </ul>
-        </div>`
-      : "";
-
   const candidates = (d.candidates || [])
     .map((c) => {
       const tags = [];
-      if (c.is_strong_fit) tags.push('<span class="tag strong">STRONG FIT</span>');
-      if (c.is_common_trap) tags.push('<span class="tag trap">TRAP</span>');
+      if (c.is_strong_fit) tags.push('<span class="tag strong">Strong fit</span>');
+      if (c.is_common_trap) tags.push('<span class="tag trap">Common trap</span>');
       return `<li>
         <strong>${esc(c.name)}</strong> ${tags.join(" ")}
         <div class="muted">Fits: ${esc(c.when_it_fits)}</div>
@@ -1525,21 +1563,22 @@ function renderReport() {
     missedIds.length > 0
       ? `<button class="btn btn-ghost" type="button" data-action="replay-missed" data-ids="${esc(
           missedIds.join(",")
-        )}">Replay the ${missedIds.length} decision${missedIds.length === 1 ? "" : "s"} you scored &lt; 3</button>`
+        )}">Retry missed (${missedIds.length})</button>`
       : "";
 
   const nextLink = nextCase
     ? `<a class="btn btn-primary" href="${DSDS_BASE}/play/${esc(nextCase.id)}" data-nav="play" data-next-case="${esc(
         nextCase.id
-      )}">Next unit: ${esc(nextCase.title)} →</a>`
+      )}">Next: ${esc(nextCase.title)} →</a>`
     : `<a class="btn btn-primary" href="${DSDS_BASE}/?unit=${esc(r.case_id)}" data-nav="home">Track complete — back to units</a>`;
 
-  const debriefPanel = r.practice
-    ? `<div class="panel"><h2>Practice run</h2><p class="muted">You replayed ${answers ? (r.answers || []).length : 0} missed decision${
+  const debriefBody = r.practice
+    ? `<div class="debrief-section"><p class="muted" style="margin:0">You replayed ${
+        (r.answers || []).length
+      } missed decision${
         (r.answers || []).length === 1 ? "" : "s"
       }. Practice runs don't change your saved unit score — go back to the unit to try the full case again.</p></div>`
-    : `<div class="panel">
-      <h2>Debrief</h2>
+    : `
       <div class="debrief-section">
         <h3>Learning objective</h3>
         <p style="margin:0">${esc(d.learning_objective)}</p>
@@ -1579,34 +1618,35 @@ function renderReport() {
               d.extension_challenge
             )}</p></div>`
           : ""
-      }
-    </div>`;
+      }`;
 
   $main().innerHTML = `
-    <div class="panel report-hero" tabindex="-1">
-      ${r.practice ? `<p class="mode-tag">Practice run</p>` : ""}
-      <h1 class="sr-only">Score report: ${esc(r.title)}</h1>
-      <div class="big-score">${Math.round(r.percent)}%</div>
-      <div class="band">${esc(r.band)}</div>
-      <div class="substats">
-        ${r.earned} / ${r.maximum} points · avg closeness ${r.average_closeness}/5
-      </div>
-      <p class="muted" style="margin-top:0.75rem">${esc(r.title)}</p>
-      <div class="btn-row" style="justify-content:center">
-        ${nextLink}
-        <a class="btn btn-ghost" href="${DSDS_BASE}/play/${esc(r.case_id)}" data-nav="replay">Try again</a>
-        ${missedBtn}
-        <a class="btn btn-ghost" href="${DSDS_BASE}/" data-nav="home">All cases</a>
-      </div>
-    </div>
+    <div class="report">
+      <section class="report-hero" tabindex="-1">
+        ${r.practice ? `<p class="mode-tag">Practice run</p>` : ""}
+        <h1 class="sr-only">Score report: ${esc(r.title)}</h1>
+        <p class="report-case">${esc(r.title)}</p>
+        <div class="big-score">${Math.round(r.percent)}%</div>
+        <div class="band">${esc(r.band)}</div>
+        <div class="substats">${r.earned} / ${r.maximum} points · avg ${r.average_closeness}/5</div>
+        <div class="btn-row">
+          ${nextLink}
+          ${missedBtn}
+          <a class="btn btn-ghost" href="${DSDS_BASE}/play/${esc(r.case_id)}" data-nav="replay">Try again</a>
+          <a class="btn btn-ghost" href="${DSDS_BASE}/" data-nav="home">All cases</a>
+        </div>
+      </section>
 
-    <div class="panel">
-      <h2>Per-decision breakdown</h2>
-      <ul class="answer-list">${answers}</ul>
-      ${weak}
-    </div>
+      <section class="report-list" aria-label="Question review">
+        <h2>Your answers</h2>
+        <ul class="answer-list">${answers}</ul>
+      </section>
 
-    ${debriefPanel}
+      <details class="debrief-fold" ${r.practice ? "" : ""}>
+        <summary>${r.practice ? "Practice run details" : "Full debrief"}</summary>
+        <div class="debrief-body">${debriefBody}</div>
+      </details>
+    </div>
   `;
   updatePill();
 
@@ -1706,6 +1746,7 @@ function applyResume(saved) {
     if (prior) {
       state.pendingGrade = prior.grade;
       state.selectedKey = prior.choice_key;
+      state.demo = { decisionId: step.decision.id, key: prior.choice_key, graded: prior.grade };
     }
   }
   state.resumed = true;
@@ -1721,6 +1762,7 @@ async function startPlay(caseId, { missedIds = null, fresh = false } = {}) {
   state.earned = 0;
   state.maximum = 0;
   state.pendingGrade = null;
+  state.demo = null;
   state.selectedKey = null;
   state.report = null;
   state.resumed = false;

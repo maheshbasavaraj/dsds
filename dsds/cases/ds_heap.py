@@ -24,17 +24,17 @@ def build() -> Case:
         episode="Unit 6 · Heaps (priority queues)",
         learning_objective=(
             "When the next item must be the most urgent (not the oldest, not the newest), "
-            "use a priority queue — often a binary heap. Contrast with FIFO queues and stacks."
+            "use a priority queue (it always hands you the most urgent item next), usually built as a binary heap "
+            "(a tree where the most urgent value sits on top). Contrast with queues and stacks."
         ),
         difficulty=5,
         decision_category=DecisionCategory.PRIORITY_HANDLING,
         real_world_domain="Hospital emergency triage",
         structure="heap",
         story=(
-            "In a small clinic ER, patients get a urgency score (1–10). Doctors must "
-            "always treat the current most urgent waiting patient next — not simply the "
-            "one who arrived first, and not simply the one who arrived last. "
-            "Urgency is a new rule for 'who is next?'."
+            "In a small clinic ER, each patient gets an urgency score from 1 to 10. Doctors must "
+            "always treat the most urgent waiting patient next — not simply the one who arrived first, "
+            "and not simply the one who arrived last. Urgency is a new rule for 'who is next?'."
         ),
         initial_problem=(
             "How should you store waiting patients so you can always take the highest "
@@ -47,7 +47,7 @@ def build() -> Case:
         operations=[
             Operation("patient_arrives", "Add a waiting patient with an urgency score.", "hot-path"),
             Operation("treat_next", "Remove and return the most urgent waiting patient.", "hot-path", True),
-            Operation("peek_next", "See who would be treated next without removing.", "common"),
+            Operation("peek_next", "See who would be treated next without removing them.", "common"),
         ],
         setup_decisions=[
             decision(
@@ -57,17 +57,17 @@ def build() -> Case:
                     opt("A",
                         "B — higher urgency, even though A waited longer.",
                         5,
-                        "Triage follows urgency, not pure arrival order.",
+                        "Triage follows urgency, not arrival order.",
                         "best"),
                     opt("B",
-                        "A — because A arrived first (strict FIFO).",
+                        "A — because A arrived first.",
                         2,
-                        "FIFO is fair for printers; ER policy here says urgency wins.",
+                        "First in, first out is fair for printers; in this ER, urgency wins.",
                         "partial"),
                     opt("C",
-                        "B only if B is the newest; otherwise always newest first like a stack.",
+                        "B only if B is the newest; otherwise newest first like a stack.",
                         1,
-                        "Stack order ignores urgency numbers.",
+                        "Stack order ignores the urgency scores.",
                         "trap"),
                     opt("D",
                         "A random patient.",
@@ -78,12 +78,13 @@ def build() -> Case:
             ),
             decision(
                 "hp_setup_not_fifo",
-                "Why is a normal FIFO queue not enough here?",
+                "Why is a normal waiting line not enough here?",
                 [
                     opt("A",
-                        "FIFO always takes the oldest arrival, which can leave a critical patient waiting behind mild cases.",
+                        "First in, first out always takes the oldest arrival, so a critical patient can wait "
+                        "behind mild cases.",
                         5,
-                        "The removal rule must be 'highest urgency', not 'longest wait' alone.",
+                        "The rule must be 'highest urgency', not 'longest wait' alone.",
                         "best"),
                     opt("B",
                         "Queues cannot store patient names.",
@@ -91,12 +92,12 @@ def build() -> Case:
                         "They can. The rule of who leaves first is the issue.",
                         "trap"),
                     opt("C",
-                        "FIFO already always picks the highest urgency automatically.",
+                        "A waiting line already picks the highest urgency automatically.",
                         1,
                         "It does not look at urgency scores.",
                         "trap"),
                     opt("D",
-                        "FIFO and priority order are the same thing.",
+                        "A waiting line and a priority order are the same thing.",
                         1,
                         "Only when priority equals arrival time.",
                         "trap"),
@@ -108,32 +109,32 @@ def build() -> Case:
                 stage=1,
                 title="Tiny waiting room",
                 scale_hint="2–5 patients",
-                narrative="With few patients, even a simple scan for the max urgency works.",
-                constraint="Correctness first; n is tiny.",
-                best_path_summary="Even a list + find max is OK at tiny n; still think about the operation.",
+                narrative="With few patients, even a simple scan for the highest urgency works.",
+                constraint="Correctness first; the room is tiny.",
+                best_path_summary="Even a list plus a scan for the highest urgency is fine when the room is tiny.",
                 decision=decision(
                     "hp_s1",
-                    "At tiny size, what must treat_next do?",
+                    "With only a few patients, what must treat_next do?",
                     [
                         opt("A",
                             "Find and remove the waiting patient with the highest urgency (break ties by arrival).",
                             5,
-                            "That is the operation. Structure choice can start simple when n is small.",
+                            "That is the operation. The structure can start simple when the room is small.",
                             "best"),
                         opt("B",
                             "Always remove the patient who arrived first, ignoring urgency.",
                             1,
-                            'Violates triage.  Think about the access order this option would create.',
+                            "That breaks triage. A critical patient could stay at the back of the line.",
                             "trap"),
                         opt("C",
                             "Always remove the patient who arrived last.",
                             1,
-                            "Stack order, not triage.",
+                            "That is stack order, not triage.",
                             "trap"),
                         opt("D",
                             "Remove a random patient to keep things fair.",
                             1,
-                            "Not the medical rule given.",
+                            "That is not the medical rule in this problem.",
                             "trap"),
                     ],
                 ),
@@ -143,38 +144,42 @@ def build() -> Case:
                 title="Busy evening",
                 scale_hint="Dozens of waiting patients · many arrivals",
                 narrative=(
-                    "Scanning the whole waiting list for the maximum on every treat_next "
+                    "Scanning the whole waiting list for the highest score on every treat_next "
                     "starts to lag. Arrivals keep coming."
                 ),
-                constraint="Both arrive and treat_next should stay about logarithmic in the waiting count, not full scans.",
-                forces_reconsideration_of="Unordered list + scan for max every time",
-                best_path_summary="Binary heap priority queue.",
+                constraint="Both arrive and treat_next should take about O(log n) time (a few steps more as the list "
+                "doubles), not scan the whole list.",
+                forces_reconsideration_of="An unordered list plus a scan for the maximum every time",
+                best_path_summary="Binary heap (a tree where the most urgent item sits on top) used as a "
+                "priority queue.",
                 decision=decision(
                     "hp_s2",
-                    "Which structure fits many inserts and many 'take current max'?",
+                    "Which structure handles many arrivals and many 'take the most urgent' calls?",
                     [
                         opt("A",
-                            "A binary heap used as a priority queue (extract-max / extract-min with inverted scores).",
+                            "A binary heap used as a priority queue: it always takes the most urgent patient next.",
                             5,
-                            "Heaps give O(log n) insert and O(log n) take-top on average structure size n.",
+                            "A heap adds and removes the top item in O(log n) time, even as the waiting list grows.",
                             "best"),
                         opt("B",
-                            "A FIFO queue only.",
+                            "A waiting line only.",
                             1,
-                            'Ignores urgency.  Think about the access order this option would create.',
+                            "It ignores urgency. A critical patient waits behind everyone who arrived earlier.",
                             "trap"),
                         opt("C",
                             "Keep an unsorted list and scan for the max every treat_next.",
                             2,
-                            "Fine for tiny n; fails the speed constraint now.",
+                            "Fine for a tiny room; it fails the speed rule now.",
                             "partial"),
                         opt("D",
-                            "A hash map from name to urgency only, with no way to find the max except scanning all values.",
+                            "A hash map from name to urgency only.",
                             2,
-                            "Maps help get one patient's score by name; they do not give 'max urgency' without scanning values (unless you add more structure).",
+                            "A map finds one patient's score by name. It cannot find the most urgent patient "
+                            "without scanning all scores.",
                             "partial"),
                     ],
-                    teaching_note="Priority queue is the ADT; binary heap is a common implementation.",
+                    teaching_note="A priority queue is the idea: always give me the most urgent item next. "
+                    "A binary heap is a common way to build it.",
                 ),
             ),
             ConstraintStage(
@@ -183,51 +188,52 @@ def build() -> Case:
                 scale_hint="Classmate suggestion",
                 narrative=(
                     "A classmate says: keep the list fully sorted by urgency after every "
-                    "arrival so the front is always the max."
+                    "arrival, so the first item is always the most urgent."
                 ),
-                constraint="Arrivals are frequent; you only need the extreme, not a full sorted printout every time.",
-                forces_reconsideration_of="Full sort on every insert",
-                best_path_summary="Heap keeps a partial order — enough for repeated take-max.",
+                constraint="Arrivals are frequent; you only need the most urgent patient, not a full sorted list "
+                "every time.",
+                forces_reconsideration_of="Fully sorting the list on every arrival",
+                best_path_summary="A heap keeps just enough order to hand you the most urgent patient again and again.",
                 decision=decision(
                     "hp_s3",
                     "Why is a heap often better than fully sorting on every arrival?",
                     [
                         opt("A",
-                            "You only need the current top patient repeatedly; a heap maintains just enough order for that, cheaper than full sorting each time.",
+                            "You only need the top patient each time; a heap keeps just enough order for that.",
                             5,
-                            "Partial order vs total order. Do not pay for a full sort you will not use.",
+                            "A full sort does more work than you use. The heap only keeps the top item easy to reach.",
                             "best"),
                         opt("B",
                             "Sorting is always free.",
                             1,
-                            "Sorting costs more as n grows.",
+                            "Sorting costs more as the list grows.",
                             "trap"),
                         opt("C",
                             "Heaps cannot find a maximum at all.",
                             1,
-                            "That is their main job.",
+                            "Finding the most urgent item is a heap's main job.",
                             "trap"),
                         opt("D",
                             "You must fully sort because hospitals legally require alphabetical order for treatment.",
                             1,
-                            "Not the rule in this problem; urgency is the rule.",
+                            "That is not the rule in this problem; urgency is the rule.",
                             "trap"),
                     ],
                 ),
             ),
             ConstraintStage(
                 stage=4,
-                title="Compare the linear structures",
+                title="Compare the three rules",
                 scale_hint="End of track checkpoint",
-                narrative="Connect stack, queue, and priority queue by the question they answer.",
+                narrative="Connect stack, queue, and priority queue by the question each one answers.",
                 constraint="Pick the rule that matches the problem sentence.",
-                best_path_summary="Stack=newest; queue=oldest; priority queue=best score.",
+                best_path_summary="Stack: newest. Queue: oldest. Priority queue: best score.",
                 decision=decision(
                     "hp_s4",
                     "Match the structure to the question it answers best.",
                     [
                         opt("A",
-                            "Stack: what was last done? Queue: who waited longest? Priority queue: who is most urgent/important?",
+                            "Stack: what was last done? Queue: who waited longest? Priority queue: who is most urgent?",
                             5,
                             "Three different 'next item' rules. Hear the question in the story.",
                             "best"),
@@ -244,7 +250,7 @@ def build() -> Case:
                         opt("D",
                             "Queues are only for undo; stacks are only for printers.",
                             1,
-                            "Opposite of the earlier units.",
+                            "That is the opposite of the earlier units.",
                             "trap"),
                     ],
                 ),
@@ -256,14 +262,14 @@ def build() -> Case:
                 "Best design for the ER board under load?",
                 [
                     opt("A",
-                        "A priority queue (binary heap) ordered by urgency (and arrival for ties).",
+                        "A priority queue (binary heap) ordered by urgency, with arrival time breaking ties.",
                         5,
-                        "Supports fast arrive + treat_next by urgency.",
+                        "Handles fast arrivals and fast 'treat the most urgent' under load.",
                         "best"),
                     opt("B",
-                        "A FIFO queue only.",
+                        "A waiting line only.",
                         1,
-                        'Ignores urgency.  Think about the access order this option would create.',
+                        "It ignores urgency. A critical patient waits behind everyone who arrived earlier.",
                         "trap"),
                     opt("C",
                         "A stack only.",
@@ -271,9 +277,9 @@ def build() -> Case:
                         "Newest first, not most urgent.",
                         "trap"),
                     opt("D",
-                        "A hash map only, scanning all patients to find max each time forever.",
+                        "A hash map only, scanning all patients to find the max each time.",
                         2,
-                        "Lookup by name is fine; repeated full scans for max lag under load.",
+                        "Lookup by name is fine; repeated full scans for the most urgent patient get slow.",
                         "partial"),
                 ],
                 weight=1.5,
@@ -282,68 +288,71 @@ def build() -> Case:
         reflection_questions=[
             reflection(
                 "hp_ref_fifo_priority",
-                "When would you go back to a plain FIFO queue instead of a heap?",
+                "When would you choose a plain waiting line instead of a heap?",
                 [
                     opt("A",
-                        "When all items are equal priority and fairness by arrival is the rule (like the printer).",
+                        "When all items have equal priority and fairness by arrival is the rule (like the printer).",
                         5,
-                        "Do not use a heap when a queue already matches the policy.",
+                        "Do not use a heap when a queue already matches the rule.",
                         "best"),
                     opt("B",
                         "Never; heaps should replace every queue in every program.",
                         1,
-                        "Overkill and wrong policy for equal priority lines.",
+                        "That is overkill and wrong when priority is equal.",
                         "trap"),
                     opt("C",
                         "Only when urgency scores are all different.",
                         2,
-                        "Even with different scores, if policy is arrival order, use FIFO.",
+                        "Even with different scores, if the rule is arrival order, use a queue.",
                         "partial"),
                     opt("D",
                         "When you need undo of text edits.",
                         1,
-                        'That is a stack.  Think about the access order this option would create.',
+                        "That is a stack. A stack would remove the newest edit first, not the oldest.",
                         "trap"),
                 ],
             ),
         ],
         expected_reasoning=[
-            "Next = highest urgency → not FIFO/LIFO.",
-            "Tiny n: scan max OK.",
-            "Large n: heap / priority queue.",
-            "Avoid full sort if you only need repeated extremes.",
-            "Choose structure by the 'who is next?' rule.",
+            "Next = most urgent → not a waiting line, not a stack.",
+            "Tiny room: a scan for the max is fine.",
+            "Large room: heap / priority queue.",
+            "Avoid a full sort if you only need the most urgent item again and again.",
+            "Choose the structure by the 'who is next?' rule.",
         ],
         common_misconceptions=[
             Misconception(
                 "Heap means memory heap only.",
-                "OS 'heap' word collision.",
-                "Here heap means the tree-shaped priority queue structure.",
+                "The word 'heap' is also used for a pool of memory in an operating system.",
+                "Here a heap means the tree-shaped priority queue structure.",
                 "Say 'priority queue' if the word confuses.",
             ),
             Misconception(
                 "Sort after every insert.",
                 "Sorted arrays feel safe.",
-                "You overpay when you only need the extreme repeatedly.",
-                "Heap keeps partial order on purpose.",
+                "You pay for a full sort when you only need the most urgent item again and again.",
+                "A heap keeps just enough order on purpose.",
             ),
         ],
         candidates=[
-            CandidateStructure("Binary heap priority queue", "Repeated take-max/min + inserts", "Need full sorted listing every time", is_strong_fit=True),
-            CandidateStructure("FIFO queue", "Equal priority fairness", "Urgency triage", is_common_trap=True),
-            CandidateStructure("Stack", "Undo/LIFO", "Triage", is_common_trap=True),
-            CandidateStructure("Unordered list + scan max", "Tiny n", "Large n hot extract", is_common_trap=True),
+            CandidateStructure("Binary heap priority queue", "Take the most (or least) urgent again and again",
+                               "Need a full sorted list every time", is_strong_fit=True),
+            CandidateStructure("Waiting line (queue)", "Equal priority, arrival fairness", "Urgency triage",
+                               is_common_trap=True),
+            CandidateStructure("Stack", "Undo, newest first", "Triage", is_common_trap=True),
+            CandidateStructure("Unordered list + scan for max", "Tiny rooms", "Big rooms with frequent takes",
+                               is_common_trap=True),
         ],
         tradeoff_discussion=(
-            "Priority queues answer 'most important next?'. Queues answer 'who waited longest?'. "
-            "Stacks answer 'what was last?'. Heaps implement priority queues efficiently."
+            "A priority queue answers 'who is most important next?'. A queue answers 'who waited longest?'. "
+            "A stack answers 'what happened last?'. A heap is the usual way to build a priority queue."
         ),
         instructor_notes=(
-            "Capstone of the linear/ADT track before trees/graphs. Make students say the "
+            "Capstone of the lists-and-lines track before trees and graphs. Make students say the "
             "next-item rule out loud before naming the structure."
         ),
         extension_challenge=(
-            "A patient's urgency increases while waiting. What heap operation (or simple strategy) do you need?"
+            "A patient's urgency goes up while they wait. What heap operation (or simple trick) do you need?"
         ),
         dna=DecisionDNA(
             insertion=Intensity.HIGH,

@@ -23,9 +23,10 @@ def build() -> Case:
         title="Class Marks List",
         episode="Unit 1 · Arrays",
         learning_objective=(
-            "See when a simple ordered list (array / dynamic array) is the right tool: "
-            "index access, append, scan. Learn what gets slow when you insert or delete "
-            "in the middle."
+            "See when a simple ordered list is the right tool. An array (a list in "
+            "numbered positions) stores items so you can read one by position. Learn why "
+            "reading by position and adding at the end are fast, and why inserting in "
+            "the middle is slow."
         ),
         difficulty=1,
         decision_category=DecisionCategory.RANDOM_ACCESS,
@@ -34,18 +35,18 @@ def build() -> Case:
         structure="array",
         story=(
             "You help a teacher keep marks for one class. At first there are only a few "
-            "students. You need to store each mark in order (by roll number), show the "
-            "mark for one student quickly, and later print the whole list. You will "
-            "choose how to store the numbers so these jobs stay easy."
+            "students. You store each mark in order by roll number. You often show one "
+            "student's mark, add a new mark at the end, and print the whole list. You "
+            "will choose how to store the numbers so these jobs stay easy."
         ),
         initial_problem=(
-            "How should you store the marks so you can find one student's mark by "
-            "position, add a new mark at the end, and walk through all marks?"
+            "How should you store the marks so you can find one student's mark by its "
+            "position in the list, add a new mark at the end, and read through all marks?"
         ),
         data_description=(
-            "Each student has a roll number (0, 1, 2, …) and a mark. Order by roll "
-            "number matters. You mostly read one mark by roll number, add a new student "
-            "at the end, or print all marks from first to last."
+            "Each student has a roll number (0, 1, 2, …) and a mark. The order by roll "
+            "number matters. Most of the time you read one mark by roll number, add a "
+            "new student at the end, or print all marks from first to last."
         ),
         operations=[
             Operation("get_by_roll", "Get the mark for roll number i.", "hot-path", True),
@@ -56,54 +57,59 @@ def build() -> Case:
         setup_decisions=[
             decision(
                 "ar_setup_need",
-                "What do you need most often in this marks list?",
+                "What will you do most often with the marks list?",
                 [
                     opt("A",
-                        "Find the mark for a known roll number (position) quickly, and walk the list in order.",
+                        "Find the mark for a known roll number (its position) quickly, and read the list in order.",
                         5,
-                        "Yes. Position access and ordered scan are the main jobs. That points toward a list with indexes.",
+                        "Yes. Looking up a position and reading in order are the main jobs. "
+                        "That points to a list with numbered positions.",
                         "best"),
                     opt("B",
                         "Always find the single highest mark only, and never look up a roll number.",
                         2,
-                        "Highest mark can matter later, but the teacher also needs each roll number and the full ordered list.",
+                        "The highest mark may matter later, but the teacher also needs each "
+                        "student's mark and the full list in order.",
                         "partial"),
                     opt("C",
                         "Only store unique marks and throw away who scored what.",
                         1,
-                        "You must keep who scored what. Unique values alone lose the student link.",
+                        "You must keep who scored what. Storing only unique values loses the link to each student.",
                         "trap"),
                     opt("D",
                         "Only reverse the last change the teacher made (undo).",
                         2,
-                        "Undo is a different problem. Here the main jobs are store, look up by position, and list all.",
+                        "Undo is a different problem. Here the main jobs are storing, "
+                        "looking up by position, and printing all.",
                         "partial"),
                 ],
-                teaching_note="Name the access pattern first: by position, in order, or by name/key?",
+                teaching_note="Ask first how you will find items: by position, in order, or by name?",
             ),
             decision(
                 "ar_setup_index",
                 "Roll numbers are 0, 1, 2, … in a row. What does that suggest?",
                 [
                     opt("A",
-                        "Each mark can sit in a slot numbered the same way as the roll number.",
+                        "Each mark can sit in a position numbered the same way as the roll number.",
                         5,
-                        "That is index access. Slot i holds roll i. Looking up is direct.",
+                        "That is index access: position i holds roll i, so a lookup jumps straight there.",
                         "best"),
                     opt("B",
                         "You must always start from the first student and walk one by one, even for roll 40.",
                         2,
-                        "You can walk from the start, but with slots you do not have to for a known roll number.",
+                        "You can walk from the start, but with numbered positions you do "
+                        "not have to for a known roll number.",
                         "partial"),
                     opt("C",
                         "Roll numbers cannot be used as positions at all.",
                         1,
-                        "When roll numbers are dense 0..n-1, they map cleanly to positions.",
+                        "When roll numbers run 0..n-1 with no gaps, they map cleanly to positions.",
                         "trap"),
                     opt("D",
                         "You should store marks as separate variables mark0, mark1, mark2 by hand.",
                         2,
-                        "That does not scale when the class grows. A list of slots is the same idea, automated.",
+                        "That does not scale when the class grows. A list of numbered "
+                        "positions is the same idea, automated.",
                         "partial"),
                 ],
             ),
@@ -118,33 +124,34 @@ def build() -> Case:
                     "lets you open any roll number."
                 ),
                 constraint="Keep it simple. Fast lookup by roll number. Easy to print in order.",
-                best_path_summary="Use a dynamic array / list of marks in roll order.",
+                best_path_summary="Use a list of marks in roll order that can grow when needed.",
                 decision=decision(
                     "ar_s1",
-                    "Best way to store the marks for this small class?",
+                    "What is the best way to store the marks for this small class?",
                     [
                         opt("A",
                             "A list (array) of marks in roll order, so marks[i] is roll i.",
                             5,
-                            "Simple and fits get-by-position, append, and print-all.",
+                            "Simple, and it fits lookup by position, adding at the end, and printing all.",
                             "best"),
                         opt("B",
-                            "A stack of marks (only touch the last one you added).",
+                            "A stack of marks (you can only touch the last one you added).",
                             2,
                             "A stack hides older marks. You cannot open roll 3 directly.",
                             "partial"),
                         opt("C",
-                            "A set of marks that only stores each number once.",
+                            "A set of marks that stores each number only once.",
                             1,
-                            "Sets drop duplicates and ignore roll order. Two students can share a mark.",
+                            "A set drops repeated values and ignores roll order. Two students can share a mark.",
                             "trap"),
                         opt("D",
-                            "A chain of nodes where each node points to the next (linked list), with no index.",
+                            "A linked list: nodes in a chain, each with a pointer (arrow) to the next, and no index.",
                             3,
-                            "Works for walking in order, but get-by-roll needs a walk from the start. An array is a better first fit here.",
+                            "Works for reading in order, but lookup by roll needs a walk "
+                            "from the start. An array fits better here.",
                             "partial"),
                     ],
-                    teaching_note="When you need slot i often, an array is the natural first choice.",
+                    teaching_note="When you look up position i often, an array is the natural first choice.",
                 ),
             ),
             ConstraintStage(
@@ -156,31 +163,33 @@ def build() -> Case:
                     "You still look up by roll number often."
                 ),
                 constraint="Adding at the end must stay cheap. Lookup by roll must stay cheap.",
-                forces_reconsideration_of="Fixed-size only storage with no room to grow",
-                best_path_summary="Dynamic array that grows; append at end is amortized cheap.",
+                forces_reconsideration_of="A fixed-size list with no room to grow",
+                best_path_summary="A list that grows when full. Adding at the end is cheap on average, O(1).",
                 decision=decision(
                     "ar_s2",
                     "How should the list grow when a student is added at the end?",
                     [
                         opt("A",
-                            "Use a growable list (dynamic array): when full, make a bigger block and copy once, then append.",
+                            "Use a list that can grow: when full, make a bigger block and copy once, then add.",
                             5,
-                            "This is how Python lists and similar arrays work. Append is cheap on average; index lookup stays O(1).",
+                            "This is how Python lists work. Adding at the end is cheap "
+                            "on average, and lookup by position stays O(1).",
                             "best"),
                         opt("B",
-                            "Make a brand new list one slot bigger and copy every time you add one student.",
+                            "Make a brand new list one position bigger and copy everything each time you add.",
                             2,
-                            "Correct but slower than growing by a bigger jump (doubling). Still an array idea, just a weaker growth plan.",
+                            "Correct, but slower than growing by a larger jump. It is "
+                            "still an array idea with a weaker growth plan.",
                             "partial"),
                         opt("C",
-                            "Stop using positions and only walk a linked chain for every lookup.",
+                            "Stop using positions and walk a linked chain for every lookup.",
                             2,
-                            "You can grow a chain easily, but you lose cheap get-by-roll.",
+                            "A chain grows easily, but you lose cheap lookup by roll number.",
                             "partial"),
                         opt("D",
                             "Refuse new students once the first block is full.",
                             1,
-                            "The product must accept new students. Growth is required.",
+                            "The list must accept new students. It has to grow.",
                             "trap"),
                     ],
                 ),
@@ -194,34 +203,35 @@ def build() -> Case:
                     "move one place to keep roll order."
                 ),
                 constraint="Insert in the middle while keeping one block of ordered marks.",
-                forces_reconsideration_of="Only ever appending",
-                best_path_summary="Array can insert mid-list but must shift elements — know the cost.",
+                forces_reconsideration_of="Only ever adding at the end",
+                best_path_summary="An array can insert in the middle, but later marks must move. Know that cost.",
                 decision=decision(
                     "ar_s3",
-                    "What is the honest cost of inserting into the middle of an array?",
+                    "What really happens when you insert a mark in the middle of an array?",
                     [
                         opt("A",
-                            "You must shift later marks one step to free a slot; that can touch many items.",
+                            "You must shift later marks one place to make room, which can touch many items.",
                             5,
-                            "Correct. Middle insert/delete in an array is O(n) moves. Still fine if rare.",
+                            "Correct. A middle insert or delete in an array moves up to "
+                            "n items, written O(n). Fine if rare.",
                             "best"),
                         opt("B",
-                            "Insert in the middle is always as cheap as append, with no shifting.",
+                            "Inserting in the middle is always as cheap as adding at the end, with no shifting.",
                             1,
-                            "Not for a plain array. Items after the hole must move.",
+                            "Not for an array. The items after the gap must move.",
                             "trap"),
                         opt("C",
-                            "You cannot insert at all; arrays are read-only forever.",
+                            "You cannot insert at all; an array is read-only forever.",
                             1,
-                            "Arrays can insert; the issue is cost, not possibility.",
+                            "An array can insert. The problem is the cost, not whether it is possible.",
                             "trap"),
                         opt("D",
-                            "Insert is free if you only store the new mark in a second separate array and never merge.",
+                            "Inserting is free if you store the new mark in a second array and never merge.",
                             2,
-                            "That avoids shifting now but breaks one ordered roll list unless you merge later.",
+                            "That avoids shifting now, but it breaks one ordered list until you merge the two later.",
                             "partial"),
                     ],
-                    teaching_note="Arrays trade cheap index access for costly middle insert/delete.",
+                    teaching_note="Arrays give cheap lookup by position but costly middle insert and delete.",
                 ),
             ),
             ConstraintStage(
@@ -233,30 +243,31 @@ def build() -> Case:
                     "The list is already in roll order, not sorted by mark."
                 ),
                 constraint="Compute average and max from the stored marks.",
-                best_path_summary="One linear scan over the array is enough.",
+                best_path_summary="One pass over the array is enough.",
                 decision=decision(
                     "ar_s4",
-                    "How do you get average and highest mark from the array?",
+                    "How do you get the average and highest mark from the array?",
                     [
                         opt("A",
-                            "Walk the list once: keep a running sum and a running max.",
+                            "Walk the list once, keeping a running total and the highest mark so far.",
                             5,
-                            "One scan does both. No extra structure needed for this job.",
+                            "One pass does both. No extra structure is needed for this job.",
                             "best"),
                         opt("B",
-                            "You must sort the whole list by mark before you can find the max.",
+                            "You must sort the whole list by mark before you can find the highest mark.",
                             2,
-                            "Sorting works but is more work than one scan when you only need max and sum.",
+                            "Sorting works, but it is more work than one pass when you "
+                            "only need the max and the total.",
                             "partial"),
                         opt("C",
                             "Only the last mark in the array can be the maximum.",
                             1,
-                            "Order is by roll number, not by mark size.",
+                            "The order is by roll number, not by mark size.",
                             "trap"),
                         opt("D",
-                            "Average needs a different data structure than a list of numbers.",
+                            "The average needs a different data structure than a list of numbers.",
                             1,
-                            "Average is sum/count over the same list.",
+                            "The average is the total divided by the count, over the same list.",
                             "trap"),
                     ],
                 ),
@@ -265,27 +276,27 @@ def build() -> Case:
         closing_decisions=[
             decision(
                 "ar_final",
-                "When is an array (list with indexes) the right main structure?",
+                "When is an array (a list with numbered positions) the right main structure?",
                 [
                     opt("A",
-                        "When you often need item number i, append at the end, and scan in order — and middle insert is rare or acceptable to pay for.",
+                        "When you often need item i, add at the end, and read in order, and middle inserts are rare.",
                         5,
-                        "That is the array sweet spot.",
+                        "That is where an array works best.",
                         "best"),
                     opt("B",
                         "When you only ever need the most recently added item.",
                         2,
-                        "That is closer to a stack pattern.",
+                        "That suits a stack, where you only touch the newest item.",
                         "partial"),
                     opt("C",
-                        "When you must look up by student name many times and names are not positions.",
+                        "When you must look up by student name many times, and names are not positions.",
                         2,
-                        "Name lookup wants a map (hash map), not only an array of marks.",
+                        "Name lookup wants a hash map (a table that finds items by key), not just a list of marks.",
                         "partial"),
                     opt("D",
                         "When every insert must be in the middle and must stay O(1) with no shifting.",
                         1,
-                        "Plain arrays do not give O(1) middle insert.",
+                        "A plain array does not give O(1) middle insert.",
                         "trap"),
                 ],
                 weight=1.5,
@@ -294,81 +305,83 @@ def build() -> Case:
         reflection_questions=[
             reflection(
                 "ar_ref_cost",
-                "get_by_roll is cheap on an array. insert_middle is not. Why the difference?",
+                "Reading a mark by roll number is fast, but inserting in the middle is slow. Why?",
                 [
                     opt("A",
-                        "Because index i jumps straight to a memory slot, but opening a hole in the middle forces other items to move.",
+                        "Because position i jumps straight to the right place, while "
+                        "opening a gap forces other items to move.",
                         5,
-                        "Random access vs shifting. Same structure, different operations, different costs.",
+                        "Direct jump versus shifting. Same structure, different operations, different costs.",
                         "best"),
                     opt("B",
                         "Because insert is always slower than get in every data structure.",
                         2,
-                        "Not true for all structures. Linked lists insert cheaply if you already sit at the node.",
+                        "Not true for all structures. A linked list inserts cheaply when you already hold the place.",
                         "partial"),
                     opt("C",
                         "Because arrays cannot store numbers, only text.",
                         1,
-                        "Arrays store any item type your language allows.",
+                        "Arrays can store any item type the language allows.",
                         "trap"),
                     opt("D",
-                        "There is no difference; both are the same cost on arrays.",
+                        "There is no difference; both cost the same on an array.",
                         1,
-                        "They are not. This is a core array lesson.",
+                        "They are not the same. This is a core array lesson.",
                         "trap"),
                 ],
             ),
         ],
         expected_reasoning=[
-            "Need position access and order → array/list.",
-            "Append at end → dynamic array growth.",
-            "Middle insert shifts items — know the cost.",
-            "Max/average → one scan, no new structure required.",
+            "Need lookup by position and order → array (list).",
+            "Add at the end → the array grows when full.",
+            "Middle insert shifts items; know the cost.",
+            "Max and average → one pass, no new structure needed.",
         ],
         common_misconceptions=[
             Misconception(
-                "Arrays never grow.",
-                "Fixed-size arrays in some languages.",
-                "Dynamic arrays grow (with occasional copy).",
-                "Separate fixed buffer from growable list idea.",
+                "An array can never grow.",
+                "Some languages give you arrays of one fixed size.",
+                "Growable arrays do grow, with an occasional copy.",
+                "Separate a fixed-size block from a list that can grow.",
             ),
             Misconception(
-                "If I need max, I must not use an array.",
-                "Heaps are taught for max.",
-                "One scan finds max; heaps help when you repeatedly extract extremes under heavy updates.",
-                "Match structure to the full set of operations.",
+                "If I need the max, I must not use an array.",
+                "Heaps are taught for finding the max.",
+                "One pass finds the max. A heap (a tree with the largest value on top) "
+                "helps when data changes and you keep taking extremes.",
+                "Match the structure to all the jobs you need.",
             ),
         ],
         candidates=[
             CandidateStructure(
-                "Dynamic array / list",
-                "Index access, append, ordered scan",
-                "Many middle inserts/deletes",
-                "get O(1), append amortized O(1), mid insert O(n)",
+                "Array that can grow",
+                "Lookup by position, adding at the end, reading in order",
+                "Many middle inserts or deletes",
+                "get O(1), add at end O(1) on average, middle insert O(n)",
                 is_strong_fit=True,
             ),
             CandidateStructure(
                 "Linked list",
-                "Many inserts if you hold a node pointer",
-                "Frequent get-by-index",
+                "Many inserts when you already hold a pointer to the node",
+                "Frequent lookup by position",
                 is_common_trap=True,
             ),
             CandidateStructure(
                 "Stack",
-                "Only last-in access",
-                "Random roll lookup",
+                "Only the newest item",
+                "Lookup by roll number",
                 is_common_trap=True,
             ),
             CandidateStructure(
                 "Set",
-                "Unique values, membership",
+                "Unique values, checking membership",
                 "Ordered marks per roll",
                 is_common_trap=True,
             ),
         ],
         tradeoff_discussion=(
-            "Arrays give fast index access and good scan speed. They pay with shifting "
-            "on middle insert/delete. Start here when positions matter."
+            "Arrays give fast lookup by position and fast reads in order. The price is "
+            "shifting items on a middle insert or delete. Start here when positions matter."
         ),
         instructor_notes=(
             "First unit: celebrate the array. Do not rush to linked lists. "
@@ -517,7 +530,11 @@ def class_max() -> int:
             cost=cost("O(n)", 3, "shifts"),
             touched=[3, 4, 5],
             option_costs=oc(A=("O(1)", 1), B=("O(n)", 4), C=("O(1)", 1), D=("O(1)", 0)),
-            code=["marks[i]          # jump to slot i", "# opening a hole shifts later items", "for j in range(size, i, -1): arr[j] = arr[j-1]"],
+            code=[
+                "marks[i]          # jump to slot i",
+                "# opening a hole shifts later items",
+                "for j in range(size, i, -1): arr[j] = arr[j-1]",
+            ],
             outcomes={"A": {"ops": 1, "cost": "O(1)"}},
         ),
     }
