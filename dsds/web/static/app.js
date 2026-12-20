@@ -237,6 +237,22 @@ function announce(msg) {
   if (live) live.textContent = msg;
 }
 
+/* item 19 — shared toast for saves, exports and API errors (no-op without toast.js) */
+function toast(message, type = "info") {
+  if (window.PlatformToast) window.PlatformToast.show(message, { type });
+}
+
+/* item 18 — printing the report opens the folded debrief, then restores it */
+let printOpened = [];
+window.addEventListener("beforeprint", () => {
+  printOpened = Array.from(document.querySelectorAll("details.debrief-fold:not([open])"));
+  printOpened.forEach((d) => { d.open = true; });
+});
+window.addEventListener("afterprint", () => {
+  printOpened.forEach((d) => { d.open = false; });
+  printOpened = [];
+});
+
 function updatePill() {
   const el = $pill();
   if (!el) return;
@@ -436,27 +452,29 @@ function exportProgress() {
   a.remove();
   setTimeout(() => URL.revokeObjectURL(a.href), 1000);
   announce("Progress exported.");
+  toast("Progress exported.", "success");
 }
 
 async function importProgressFile(file) {
   let parsed;
   try { parsed = JSON.parse(await file.text()); }
-  catch { window.alert("That file is not valid JSON."); return; }
+  catch { toast("That file is not valid JSON. Nothing imported.", "error"); return; }
   const known = new Set(state.cases.map((c) => c.id));
   const { progress, skipped } = sanitizeProgress(parsed, known);
   const incoming = Object.keys(progress);
   if (!incoming.length) {
-    window.alert("No known DSDS cases found in that file. Nothing imported.");
+    toast("No known DSDS cases found in that file. Nothing imported.", "error");
     return;
   }
   const merged = loadProgress();
   for (const id of incoming) merged[id] = progress[id];
   try { localStorage.setItem(PROGRESS_KEY, JSON.stringify(merged)); }
-  catch { window.alert("Could not save progress (storage blocked)."); return; }
+  catch { toast("Could not save progress (storage blocked).", "error"); return; }
   renderHome();
-  window.alert(
+  toast(
     `Imported progress for ${incoming.length} case${incoming.length === 1 ? "" : "s"}.` +
-      (skipped.length ? ` Skipped ${skipped.length} unknown/invalid entr${skipped.length === 1 ? "y" : "ies"}.` : "")
+      (skipped.length ? ` Skipped ${skipped.length} unknown/invalid entr${skipped.length === 1 ? "y" : "ies"}.` : ""),
+    "success"
   );
 }
 
@@ -1431,6 +1449,7 @@ async function submitAnswer(decision, key) {
     state.answerError = { decisionId: decision.id, key, message: msg };
     renderPlay();
     announce(`Your answer was not saved. ${msg}`);
+    toast(`Your answer was not saved. ${msg}`, "error");
   } finally {
     if (timer) window.clearTimeout(timer);
     state.busy = false;
@@ -1551,6 +1570,7 @@ async function finishCase() {
     renderReport();
   } catch (err) {
     setPlayChrome(false);
+    toast(`Could not complete the session. ${err.message || "The report request failed."}`, "error");
     $main().innerHTML = `<div class="state-box state-error" role="alert">
       <h2>Could not complete the session</h2>
       <p>${esc(err.message || "The report request failed.")} Your answers are still saved.</p>

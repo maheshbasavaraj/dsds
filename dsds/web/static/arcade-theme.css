@@ -380,3 +380,33 @@ main:focus-visible { outline: 3px solid #EBC68C; outline-offset: 2px; }
   .demo-actions .btn { width: 100%; }
   .demo-actions .btn-primary { margin-left: 0; }
 }
+
+/* ============================================================
+   item 18 — print the score report: no chrome, readable black on white
+   ============================================================ */
+@media print {
+  html, body { background: #fff !important; color: #000 !important; }
+  body::before, body::after, .ambient, .bg-grid, .skip-link,
+  .topbar, .topnav, .topbar-right, .pill, .btn-row,
+  .pt-toast-region, .toast { display: none !important; }
+  #app, main, .report { max-width: none !important; width: auto !important; margin: 0 !important; padding: 0 !important; }
+  .report-hero, .report-list, .debrief-fold, .state-box, .sk-card {
+    background: #fff !important; color: #000 !important; border: 1px solid #999 !important;
+    box-shadow: none !important; border-radius: 0 !important;
+    break-inside: avoid; page-break-inside: avoid;
+  }
+  .report-hero { padding: 0 0 14px !important; }
+  .report-list { padding: 12px 0 !important; }
+  .debrief-fold { padding: 0 !important; }
+  .big-score, .report-case, .band, .substats, .report h1, .report h2,
+  .answer-list, .answer-list li, .answer-list .mark,
+  .debrief-fold > summary, .debrief-body, .debrief-section, .state-box * {
+    color: #000 !important; text-shadow: none !important; background: transparent !important;
+    -webkit-text-fill-color: #000 !important;
+  }
+  .big-score { font-size: 34px !important; }
+  .answer-list .mark.good, .answer-list .mark.mid, .answer-list .mark.low { color: #000 !important; }
+  .answer-list li, .debrief-section { break-inside: avoid; page-break-inside: avoid; border-color: #bbb !important; }
+  .debrief-fold > summary::after { display: none !important; }
+  .report a { color: #000 !important; text-decoration: underline; }
+}
