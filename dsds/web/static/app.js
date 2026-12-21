@@ -1461,6 +1461,18 @@ async function submitAnswer(decision, key) {
     state.pendingGrade = grade;
     state.demo = { decisionId: decision.id, key, graded: grade };
     state.answers.push({ decision_id: decision.id, choice_key: key, grade });
+    // item 69 — local-only analytics: score below 3 is a missed decision.
+    if (window.PlatformAnalytics) {
+      window.PlatformAnalytics.record({
+        module: "dsds",
+        scenarioId: state.caseData.id,
+        scenarioTitle: state.caseData.title,
+        decisionId: decision.id,
+        prompt: decision.prompt,
+        rating: grade.score,
+        missed: Number(grade.score) < 3,
+      });
+    }
     state.earned += Number(grade.weighted) || 0;
     state.maximum += Number(grade.max_weighted) || 0;
     state.resumed = false;

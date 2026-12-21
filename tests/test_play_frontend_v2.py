@@ -91,16 +91,22 @@ def test_index_loads_viz_assets_before_the_app_module():
     viz_js = html.index('src="/dsds/static/viz.js"')
     app_js = html.index('src="/dsds/static/app.js?v=2" type="module"')
     assert viz_css < app_js and viz_js < app_js
-    # No framework arrives with the page: only DSDS's own scripts plus the two
-    # shared platform helpers (toast, navigation progress bar).
+    # No framework arrives with the page: only DSDS's own scripts plus the shared
+    # platform helpers (toast, navigation progress bar, local analytics — item 69).
     scripts = re.findall(r"<script[^>]*>", html)
     srcs = []
     for s in scripts:
         m = re.search(r'src="([^"]+)"', s)
         if m:
             srcs.append(m.group(1))
-    assert len(scripts) == 4 and len(srcs) == 4, scripts
-    allowed = {"/dsds/static/viz.js", "/dsds/static/app.js", "/static/toast.js", "/static/nav-progress.js"}
+    assert len(scripts) == 5 and len(srcs) == 5, scripts
+    allowed = {
+        "/dsds/static/viz.js",
+        "/dsds/static/app.js",
+        "/static/toast.js",
+        "/static/nav-progress.js",
+        "/static/analytics.js",
+    }
     assert {s.split("?")[0] for s in srcs} == allowed, srcs
     r = client.get("/")
     assert r.status_code == 200
