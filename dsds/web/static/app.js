@@ -191,6 +191,15 @@ document.addEventListener("click", (e) => {
   const href = a.getAttribute("href") || "";
   // SPA routes only
   if (!href.startsWith("/") || href.startsWith("//")) return;
+  // When mounted under /dsds, links that leave the module (the platform hub at
+  // "/" and the other modules) must do a real navigation, not a DSDS route.
+  if (
+    DSDS_BASE &&
+    href !== DSDS_BASE &&
+    !href.startsWith(`${DSDS_BASE}/`) &&
+    !href.startsWith(`${DSDS_BASE}?`) &&
+    !href.startsWith(`${DSDS_BASE}#`)
+  ) return;
   if (a.target === "_blank" || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
   if (a.dataset.nav === "replay" || a.dataset.nav === "resume") return; // handled directly
   const caseMatch = href.match(/\/play\/([a-z0-9_]+)/i);

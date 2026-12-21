@@ -23,12 +23,13 @@
   <div class="bg-grid" aria-hidden="true"></div>
   <div id="app">
     <header class="topbar">
-      <a href="/" class="brand" data-nav="home">
+      <a href="/" class="brand" title="Back to the Learning Hub">
         <span class="brand-mark" aria-hidden="true">DSDS</span>
         <span class="brand-text">Data Structure Design Studio</span>
       </a>
       <nav class="topnav" aria-label="Primary">
-        <a class="topnav-link" href="/" data-nav="home">Home</a>
+        <a class="topnav-link" href="/dsds/" data-nav="home">Home</a>
+        <a class="topnav-link" href="/">Hub</a>
         <a class="pill review-pill" id="review-pill" href="#review" hidden>
           Review <b class="review-count" id="review-count">0</b>
         </a>
@@ -43,6 +44,6 @@
     <footer class="foot">Data Structure Design Studio</footer>
   </div>
   <script src="/dsds/static/viz.js"></script>
-  <script src="/dsds/static/app.js" type="module"></script>
+  <script src="/dsds/static/app.js?v=2" type="module"></script>
 </body>
 </html>
