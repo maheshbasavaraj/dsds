@@ -53,6 +53,8 @@ class DecisionPoint:
     options: list[ChoiceOption]
     # Why the best option wins (shown after answer, reinforces thinking)
     teaching_note: str = ""
+    # Short real-world example shown behind "Go deeper" after answering (#64).
+    deep_dive: str = ""
     # Weight in the overall case score (default equal)
     weight: float = 1.0
     # --- Visualizer / cost metadata (DSDS wave 1, items 91 + 92) ---

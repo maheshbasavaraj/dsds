@@ -309,6 +309,10 @@ h1, h2, h3 { font-family: var(--display); font-weight: 400; letter-spacing: .02e
 .demo-more summary { min-height: 32px; display: inline-flex; align-items: center; color: var(--accent); letter-spacing: .04em; }
 .demo-more p { font-family: var(--font); font-size: 20px; line-height: 1.3; }
 .demo-more strong { font-family: var(--mono); font-size: 12px; letter-spacing: .04em; color: var(--accent); }
+/* #64 — "Go deeper" real-world example */
+.go-deeper { font-family: var(--mono); font-size: 12px; color: var(--muted); margin-top: 4px; }
+.go-deeper summary { min-height: 44px; display: inline-flex; align-items: center; cursor: pointer; color: var(--accent); letter-spacing: .04em; }
+.go-deeper .deep-dive-text { font-family: var(--font); font-size: 20px; line-height: 1.3; margin: 4px 0 0; }
 .demo-actions { justify-content: space-between; gap: 12px; flex-wrap: wrap; }
 .demo-actions .btn-primary { margin-left: auto; }
 

@@ -89,7 +89,7 @@ def test_index_loads_viz_assets_before_the_app_module():
     html = _read(INDEX)
     viz_css = html.index("/dsds/static/viz.css")
     viz_js = html.index('src="/dsds/static/viz.js"')
-    app_js = html.index('src="/dsds/static/app.js?v=2" type="module"')
+    app_js = html.index('src="/dsds/static/app.js?v=3" type="module"')
     assert viz_css < app_js and viz_js < app_js
     # No framework arrives with the page: only DSDS's own scripts plus the shared
     # platform helpers (toast, navigation progress bar, local analytics — item 69).

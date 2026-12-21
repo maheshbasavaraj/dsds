@@ -989,6 +989,7 @@ function renderDemo(decision, { decNo, total, done, pct }) {
   if (graded.best_path_summary) {
     more.push(`<p><strong>Design so far:</strong> ${esc(graded.best_path_summary)}</p>`);
   }
+  const deepDive = graded.deep_dive || "";
   return `
     <div class="demo-shell" data-demo="${esc(decision.id)}" data-demo-key="${esc(key || "")}">
       ${playHeaderHtml(decNo, total, done, pct, true)}
@@ -1008,6 +1009,7 @@ function renderDemo(decision, { decNo, total, done, pct }) {
         ${why ? `<p class="demo-why"><span class="why-label">Key idea:</span> ${esc(why)}</p>` : ""}
         ${bestLine}
         ${more.length ? `<details class="demo-more"><summary>More detail</summary>${more.join("")}</details>` : ""}
+        ${deepDive ? `<details class="go-deeper"><summary>Go deeper</summary><p class="deep-dive-text">${esc(deepDive)}</p></details>` : ""}
       </section>
       <div class="demo-actions">
         <button class="btn btn-ghost btn-lg" type="button" data-action="replay-demo">↻ Watch again</button>
@@ -1658,6 +1660,11 @@ function renderReport() {
             : ""
         }
         ${why ? `<p class="ans-why">${esc(why)}</p>` : ""}
+        ${
+          a.deep_dive
+            ? `<details class="go-deeper ans-more"><summary>Go deeper</summary><p class="deep-dive-text">${esc(a.deep_dive)}</p></details>`
+            : ""
+        }
       </li>`;
     })
     .join("");

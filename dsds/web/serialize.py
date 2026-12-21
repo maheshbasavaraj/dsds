@@ -26,6 +26,7 @@ def _decision_public(dp: DecisionPoint) -> dict[str, Any]:
         "id": shuffled.id,
         "prompt": shuffled.prompt,
         "options": _options_public(shuffled.options),
+        "deep_dive": shuffled.deep_dive,
         "weight": shuffled.weight,
         # Visualizer / cost metadata (docs/DSDS_WAVE1.md section A).
         # Flat fields stay usable even when a legacy decision has no viz.
@@ -137,6 +138,7 @@ def grade_choice(case: Case, decision_id: str, choice_key: str) -> dict[str, Any
         "tag": chosen.tag,
         "is_best": chosen.score >= 5,
         "teaching_note": dp.teaching_note,
+        "deep_dive": dp.deep_dive,
         "best_key": best.key,
         "best_text": best.text,
         # Kept for older clients (only sent when the pick was not perfect) …

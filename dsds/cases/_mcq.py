@@ -7,6 +7,7 @@ import hashlib
 import random
 from typing import Any
 
+from dsds.cases.deep_dives import DEEP_DIVES
 from dsds.models.case import ChoiceOption, DecisionPoint, ReflectionPrompt
 
 
@@ -20,6 +21,7 @@ def decision(
     options: list[ChoiceOption],
     teaching_note: str = "",
     weight: float = 1.0,
+    deep_dive: str = "",
     **viz_fields: Any,
 ) -> DecisionPoint:
     """Build a decision.
@@ -27,12 +29,15 @@ def decision(
     ``**viz_fields`` accepts the optional visualizer/cost metadata
     (structure, operation, n, cost, touched, option_costs, code, viz) so case
     files can pass a builder dict with ``**fields``.
+
+    A missing ``deep_dive`` is filled from ``DEEP_DIVES`` by decision id (#64).
     """
     return DecisionPoint(
         id=id,
         prompt=prompt,
         options=options,
         teaching_note=teaching_note,
+        deep_dive=deep_dive or DEEP_DIVES.get(id, ""),
         weight=weight,
         **viz_fields,
     )
@@ -128,6 +133,7 @@ def with_shuffled_options(dp: DecisionPoint) -> DecisionPoint:
         prompt=dp.prompt,
         options=relabeled,
         teaching_note=dp.teaching_note,
+        deep_dive=dp.deep_dive,
         weight=dp.weight,
         structure=dp.structure,
         operation=dp.operation,
