@@ -509,18 +509,26 @@ def test_arcade_theme_tokens_and_spa_still_intact():
     for token in ("--bg: #f7f6f2", "--surface: #ffffff", "--ink: #0c1f47", "--accent: #1463d6"):
         assert token in css, f"base design token {token!r} disappeared"
     for token in (
-        "--bg: #141210",
-        "--surface: #1E1B18",
-        "--surface-2: #2A2520",
-        "--ink: #E6DFD3",
-        "--muted: #A69B8C",
-        "--accent: #D4A359",
-        "--accent-hover: #EBC68C",
-        "--good: #93B18E",
-        "--warn: #E0B060",
-        "--bad: #E58A76",
+        "--bg: var(--arc-bg);",
+        "--surface: var(--arc-panel);",
+        "--surface-2: var(--arc-panel-2);",
+        "--ink: var(--arc-ink);",
+        "--muted: var(--arc-dim);",
+        "--accent: var(--arc-ochre);",
+        "--accent-hover: var(--arc-ochre-hi);",
+        "--good: var(--arc-sage);",
+        "--warn: #E0B060;",
+        "--bad: #E58A76;",
     ):
         assert token in theme, f"arcade theme token {token!r} missing"
+    # shared palette values live in the single token sheet (item 11)
+    tokens = _read(ROOT.parent / "platform_app" / "static" / "tokens.css")
+    for token in ("--arc-bg: #141210;", "--arc-panel: #1E1B18;", "--arc-panel-2: #2A2520;",
+                  "--arc-ink: #E6DFD3;", "--arc-dim: #A69B8C;", "--arc-ochre: #D4A359;",
+                  "--arc-ochre-hi: #EBC68C;", "--arc-sage: #93B18E;"):
+        assert token in tokens, f"shared token {token!r} missing"
+    assert 'href="/static/tokens.css' in html
+    assert html.index("tokens.css") < html.index("arcade-theme.css")
     # the theme layer loads last (after styles + viz) and the page reports the arcade theme colour
     assert 'href="/dsds/static/styles.css"' in html
     assert 'href="/dsds/static/viz.css"' in html
