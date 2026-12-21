@@ -24,6 +24,7 @@ STATIC = ROOT / "dsds" / "web" / "static"
 VIZ_JS = STATIC / "viz.js"
 VIZ_CSS = STATIC / "viz.css"
 DEMO_HTML = STATIC / "viz-demo.html"
+DEMO_JS = STATIC / "viz-demo.js"
 
 STRUCTURES = ["array", "linked_list", "stack", "queue", "hashmap", "heap"]
 RENDERERS = {
@@ -136,16 +137,19 @@ def test_viz_css_matches_arcade_palette():
 
 def test_demo_links_local_viz_assets_only():
     src = _read(DEMO_HTML)
+    demo_js = _read(DEMO_JS)
     assert '<link rel="stylesheet" href="./viz.css"' in src
     assert '<script src="./viz.js"></script>' in src
-    assert "window.DSDSViz.create(" in src, "demo must build instances with window.DSDSViz.create(host)"
-    assert ".play(" in src and ".render(" in src, "demo must call render() and play()"
+    assert '<script src="./viz-demo.js"></script>' in src, "item 90: demo script is an external file"
+    assert "<script>" not in src, "item 90: no inline executable script in the demo page"
+    assert "window.DSDSViz.create(" in demo_js, "demo must build instances with window.DSDSViz.create(host)"
+    assert ".play(" in demo_js and ".render(" in demo_js, "demo must call render() and play()"
     script_srcs = re.findall(r'<script[^>]*\bsrc="([^"]+)"', src)
-    assert script_srcs == ["./viz.js"], f"only the local viz.js may be loaded as a script, got {script_srcs}"
-    for banned in ("fetch(", "XMLHttpRequest", "type=\"module\""):
-        assert banned not in src, f"demo must work offline without {banned}"
+    assert script_srcs == ["./viz.js", "./viz-demo.js"], f"only local demo scripts may load, got {script_srcs}"
+    for banned in ("fetch(", "XMLHttpRequest", 'type="module"'):
+        assert banned not in src and banned not in demo_js, f"demo must work offline without {banned}"
     # buttons for both options of every structure plus a missing-outcome pulse button
-    assert "data-play" in src and "data-pulse" in src
+    assert "data-play" in demo_js and "data-pulse" in demo_js
 
 
 def test_demo_specs_cover_all_six_structures_and_match_contract():
@@ -226,7 +230,10 @@ def test_headless_chrome_renders_all_six_and_plays_option_a():
     assert dumped.count("data-viz-item") >= sum(
         len(d["spec"]["outcomes"]["A"]["after"]["items"]) for d in _demo_specs()
     ), "rendered item nodes are missing after play()"
-    assert dumped.count("data-viz-pointer") >= 12
+    expected_pointers = sum(
+        len(d["spec"]["outcomes"]["A"]["after"].get("pointers", {})) for d in _demo_specs()
+    )
+    assert dumped.count("data-viz-pointer") >= expected_pointers
     assert 'data-demo-state="done"' in dumped
     assert dumped.count("data-state=\"played\"") >= 6
 
