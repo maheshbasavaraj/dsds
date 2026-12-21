@@ -28,6 +28,11 @@ def build() -> Case:
             "reading by position and adding at the end are fast, and why inserting in "
             "the middle is slow."
         ),
+        objectives=[
+            "Read a mark by its position in one step with an array.",
+            "Explain why adding at the end is fast and inserting in the middle is slow.",
+            "Choose a plain ordered list when that is all the job needs.",
+        ],
         difficulty=1,
         decision_category=DecisionCategory.RANDOM_ACCESS,
         secondary_categories=[DecisionCategory.SEQUENTIAL_ACCESS],

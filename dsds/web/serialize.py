@@ -65,6 +65,7 @@ def case_playable(case: Case) -> dict[str, Any]:
         "title": case.title,
         "episode": case.episode,
         "learning_objective_hidden": True,
+        "objectives": case.objectives,
         "difficulty": case.difficulty,
         "difficulty_label": COGNITIVE_LEVELS.get(case.difficulty, ""),
         "category": case.decision_category.value,
@@ -256,6 +257,7 @@ def _band(percent: float) -> str:
 def _debrief(case: Case) -> dict[str, Any]:
     return {
         "learning_objective": case.learning_objective,
+        "objectives": case.objectives,
         "category": case.decision_category.value,
         "category_label": CATEGORY_DESCRIPTIONS.get(case.decision_category, ""),
         "expected_reasoning": case.expected_reasoning,

@@ -27,6 +27,11 @@ def build() -> Case:
             "use a priority queue (it always hands you the most urgent item next), usually built as a binary heap "
             "(a tree where the most urgent value sits on top). Contrast with queues and stacks."
         ),
+        objectives=[
+            "Pick the most urgent item next, not the oldest or the newest.",
+            "Tell a priority queue (heap) apart from a queue and a stack.",
+            "Say what a heap keeps true at its top, and what that buys you.",
+        ],
         difficulty=5,
         decision_category=DecisionCategory.PRIORITY_HANDLING,
         real_world_domain="Hospital emergency triage",

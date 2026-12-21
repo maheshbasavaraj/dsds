@@ -26,6 +26,11 @@ def build() -> Case:
             "Recognize last-in, first-out access: undo the latest action first. "
             "See why a queue (first-in, first-out) is the wrong default for undo."
         ),
+        objectives=[
+            "Say which end of the list Undo must take from: the newest action.",
+            "Tell a stack (last in, first out) apart from a queue (first in, first out).",
+            "Spot when a second structure is needed for undo and redo.",
+        ],
         difficulty=3,
         decision_category=DecisionCategory.UNDO_HISTORY,
         real_world_domain="Text editor undo",

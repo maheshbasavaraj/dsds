@@ -27,6 +27,11 @@ def build() -> Case:
             "or delete in the middle when you already hold the place, at the cost of "
             "slow lookup by position."
         ),
+        objectives=[
+            "Tell when a linked list beats an array: adding or removing in the middle.",
+            "Name the cost of a linked list: finding the 10th item means walking.",
+            "Choose pointers over a reshuffle when you already hold the spot.",
+        ],
         difficulty=2,
         decision_category=DecisionCategory.SEQUENTIAL_ACCESS,
         real_world_domain="Photo album editor",

@@ -26,6 +26,11 @@ def build() -> Case:
             "Use a queue (first in, first out: the job that waited longest is served next). "
             "Compare it with a stack (newest first), which would be unfair for a shared printer."
         ),
+        objectives=[
+            "Say who goes next in a fair waiting line: the job that waited longest.",
+            "Tell a queue (first in, first out) apart from a stack (newest first).",
+            "Decide where a new job joins and where the next job leaves.",
+        ],
         difficulty=3,
         decision_category=DecisionCategory.SCHEDULING,
         secondary_categories=[DecisionCategory.SEQUENTIAL_ACCESS],

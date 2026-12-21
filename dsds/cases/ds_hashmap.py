@@ -27,6 +27,11 @@ def build() -> Case:
             "Use a set (a collection of keys with no values) when you only need to know whether something appeared. "
             "See why scanning a list gets slower as it grows."
         ),
+        objectives=[
+            "Look up a record by its key in one step with a hash map.",
+            "Use a set when you only need to know whether something appeared.",
+            "Explain why scanning a list gets slower as it grows.",
+        ],
         difficulty=4,
         decision_category=DecisionCategory.FAST_LOOKUP,
         secondary_categories=[DecisionCategory.DEDUPLICATION, DecisionCategory.FREQUENCY_COUNTING],

@@ -945,6 +945,16 @@ function storyTeaser(step) {
   return `<p class="story-teaser">${esc(short)}</p>`;
 }
 
+/** Learning objectives (#61): shown above the first decision, before any answer. */
+function renderObjectives() {
+  const list = ((state.caseData || {}).objectives || []).filter(Boolean);
+  if (!list.length) return "";
+  return `<section class="objectives-box" aria-label="Learning objectives">
+      <strong>By the end you will be able to</strong>
+      <ul>${list.map((o) => `<li>${esc(o)}</li>`).join("")}</ul>
+    </section>`;
+}
+
 /** Demo view: only a slim header, the large visualizer, the caption and Continue. */
 function renderDemo(decision, { decNo, total, done, pct }) {
   const graded = state.pendingGrade;
@@ -1088,6 +1098,7 @@ function renderPlay() {
     }
     <div class="play-grid">
       <div class="play-col play-right" data-col="options">
+        ${decNo === 1 ? renderObjectives() : ""}
         ${storyTeaser(step)}
         ${renderDecisionBody(decision, step.section || "")}
       </div>
@@ -1211,6 +1222,13 @@ function renderBriefingFold() {
 }
 
 function renderIntro(c, { embedded = false } = {}) {
+  const objectives = (c.objectives || []).filter(Boolean);
+  const objectivesHtml = objectives.length
+    ? `<div class="objectives-box">
+        <strong>By the end you will be able to</strong>
+        <ul>${objectives.map((o) => `<li>${esc(o)}</li>`).join("")}</ul>
+      </div>`
+    : "";
   return `
     <div class="${embedded ? "briefing-part" : "panel"}">
       <h3>${esc(c.episode || c.domain)}</h3>
@@ -1223,6 +1241,7 @@ function renderIntro(c, { embedded = false } = {}) {
         <strong>Your job</strong>
         ${esc(c.initial_problem)}
       </div>
+      ${objectivesHtml}
       ${
         c.data_description
           ? `<p class="muted" style="margin-top:1rem"><strong style="color:var(--text)">Data in this world</strong><br/>${esc(

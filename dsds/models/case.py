@@ -154,6 +154,8 @@ class Case:
     real_world_domain: str = ""
     # Primary visualizer structure for every decision in this case.
     structure: str = ""
+    # 2–3 short "what you'll learn" bullets shown before the first decision (#61).
+    objectives: list[str] = field(default_factory=list)
 
     story: str = ""
     initial_problem: str = ""
@@ -207,6 +209,8 @@ class Case:
             errors.append("missing id")
         if not self.learning_objective:
             errors.append("missing learning_objective")
+        if not (2 <= len([o for o in self.objectives if o.strip()]) <= 3):
+            errors.append("need 2–3 objectives shown before the first decision")
         if not (1 <= self.difficulty <= 7):
             errors.append(f"difficulty must be 1–7, got {self.difficulty}")
         if not self.story and not self.initial_problem:
