@@ -99,13 +99,14 @@ def test_index_loads_viz_assets_before_the_app_module():
         m = re.search(r'src="([^"]+)"', s)
         if m:
             srcs.append(m.group(1))
-    assert len(scripts) == 5 and len(srcs) == 5, scripts
+    assert len(scripts) == 6 and len(srcs) == 6, scripts
     allowed = {
         "/dsds/static/viz.js",
         "/dsds/static/app.js",
         "/static/toast.js",
         "/static/nav-progress.js",
         "/static/analytics.js",
+        "/static/sw-register.js",  # item 67 — offline service worker registration
     }
     assert {s.split("?")[0] for s in srcs} == allowed, srcs
     r = client.get("/")
