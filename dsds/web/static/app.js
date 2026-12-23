@@ -1595,6 +1595,8 @@ async function finishCase() {
     });
     state.report = report;
     state.view = "report";
+    // item 65 — class mode: a fresh completion shares only its percentage with the joined class.
+    if (window.PlatformClass) window.PlatformClass.postScore("dsds", Math.round(report.percent || 0));
     // remember this unit so the home track can show real progress
     try {
       saveCase(state.caseData.id, {
