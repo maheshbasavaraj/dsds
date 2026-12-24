@@ -7,17 +7,17 @@
    ============================================================ */
 
 .dsds-viz {
-  --dv-sky: #1b1815;
-  --dv-cream: #2a2520;
-  --dv-yellow: #d4a359;
-  --dv-yellow-hi: #ebc68c;
-  --dv-ink: #e6dfd3;
-  --dv-brown: #d4a359;
-  --dv-brown-lt: #0a0908;
-  --dv-line: #5c5346;
-  --dv-muted: #a69b8c;
+  --dv-sky: var(--arc-bg-2);
+  --dv-cream: var(--arc-panel-2);
+  --dv-yellow: var(--arc-ochre);
+  --dv-yellow-hi: var(--arc-ochre-hi);
+  --dv-ink: var(--arc-ink);
+  --dv-brown: var(--arc-ochre);
+  --dv-brown-lt: var(--arc-shadow);
+  --dv-line: var(--arc-line);
+  --dv-muted: var(--arc-dim);
   --dv-red: #e58a76;
-  --dv-green: #93b18e;
+  --dv-green: var(--arc-sage);
 
   position: relative;
   box-sizing: border-box;
@@ -27,7 +27,7 @@
   flex-direction: column;
   gap: 8px;
   padding: 10px 12px;
-  background: #1e1b18;
+  background: var(--arc-panel);
   border: 1px solid var(--dv-line);
   border-radius: 0;
   box-shadow: 0 0 28px rgba(212, 163, 89, .08);
@@ -84,8 +84,8 @@
   border-radius: 0;
   white-space: nowrap;
 }
-.dsds-viz__n { background: #141210; border: 1px solid var(--dv-line); color: var(--dv-muted); }
-.dsds-viz__cost { background: #2c2519; border: 1px solid rgba(212, 163, 89, .5); color: #ebc68c; }
+.dsds-viz__n { background: var(--arc-bg); border: 1px solid var(--dv-line); color: var(--dv-muted); }
+.dsds-viz__cost { background: #2c2519; border: 1px solid rgba(212, 163, 89, .5); color: var(--arc-ochre-hi); }
 
 /* ---------------------------------------------------------- stage (sky) */
 
@@ -102,7 +102,7 @@
   background-color: var(--dv-sky);
   background-image:
     radial-gradient(rgba(230, 223, 211, .07) 1px, transparent 2px),
-    radial-gradient(ellipse 90% 80% at 50% 0%, #2a2520 0%, #1b1815 62%, #141210 100%);
+    radial-gradient(ellipse 90% 80% at 50% 0%, var(--arc-panel-2) 0%, var(--arc-bg-2) 62%, var(--arc-bg) 100%);
   background-size: 14px 14px, 100% 100%;
   border: 1px solid var(--dv-line);
   border-radius: 0;
@@ -222,14 +222,14 @@
   border-right: 6px solid var(--dv-yellow);
 }
 .dsds-viz__ptr--stat {
-  background: #141210;
+  background: var(--arc-bg);
   border-color: var(--dv-line);
   color: var(--dv-muted);
   box-shadow: 0 2px 0 var(--dv-brown-lt);
   font-size: 8px;
 }
 .dsds-viz__ptr--ghost {
-  background: #141210;
+  background: var(--arc-bg);
   border-color: var(--dv-line);
   color: var(--dv-muted);
   box-shadow: 0 2px 0 var(--dv-brown-lt);
@@ -304,7 +304,7 @@
   margin-top: 2px;
   border: 1px solid var(--dv-brown-lt);
   border-radius: 0;
-  background: linear-gradient(180deg, #d4a359, #8a6a3c);
+  background: linear-gradient(180deg, var(--arc-ochre), #8a6a3c);
 }
 
 /* ---------------------------------------------------------- SVG (linked list / heap) */
@@ -334,7 +334,7 @@
   fill: var(--dv-ink);
 }
 .dsds-viz__heap-text { font-size: 9px; }
-.dsds-viz__node-sep { stroke: #5c5346; stroke-width: 2; }
+.dsds-viz__node-sep { stroke: var(--arc-line); stroke-width: 2; }
 .dsds-viz__node-dot { fill: var(--dv-brown); }
 .dsds-viz__link { stroke: var(--dv-brown); stroke-width: 3; stroke-linecap: round; }
 .dsds-viz__arrowhead { fill: var(--dv-brown); }
@@ -416,7 +416,7 @@
   gap: 6px;
   min-height: 36px;
   padding: 4px 7px;
-  background: #1b1815;
+  background: var(--arc-bg-2);
   border: 1px solid var(--dv-line);
   border-radius: 0;
 }
@@ -436,7 +436,7 @@
   font-family: "JetBrains Mono", monospace;
   font-size: 11px;
   color: var(--dv-muted);
-  background: #141210;
+  background: var(--arc-bg);
   border: 1px solid var(--dv-line);
   border-radius: 0;
 }

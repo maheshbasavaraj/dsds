@@ -93,14 +93,14 @@ def test_index_loads_viz_assets_before_the_app_module():
     assert viz_css < app_js and viz_js < app_js
     # No framework arrives with the page: only DSDS's own scripts plus the shared
     # platform helpers (toast, navigation progress bar, local analytics — item 69,
-    # class mode — item 65).
+    # class mode — item 65, night theme — item 17).
     scripts = re.findall(r"<script[^>]*>", html)
     srcs = []
     for s in scripts:
         m = re.search(r'src="([^"]+)"', s)
         if m:
             srcs.append(m.group(1))
-    assert len(scripts) == 7 and len(srcs) == 7, scripts
+    assert len(scripts) == 8 and len(srcs) == 8, scripts
     allowed = {
         "/dsds/static/viz.js",
         "/dsds/static/app.js",
@@ -109,6 +109,7 @@ def test_index_loads_viz_assets_before_the_app_module():
         "/static/analytics.js",
         "/static/class.js",  # item 65 — class mode score sharing
         "/static/sw-register.js",  # item 67 — offline service worker registration
+        "/static/theme.js",  # item 17 — night theme switch
     }
     assert {s.split("?")[0] for s in srcs} == allowed, srcs
     r = client.get("/")

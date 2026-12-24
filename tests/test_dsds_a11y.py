@@ -41,9 +41,40 @@ def _read(path: Path) -> str:
     return path.read_text(encoding="utf-8")
 
 
+ARC_TOKENS = {
+    "--arc-bg": "#141210",
+    "--arc-bg-2": "#1b1815",
+    "--arc-panel": "#1E1B18",
+    "--arc-panel-2": "#2A2520",
+    "--arc-panel-3": "#221E1A",
+    "--arc-line": "#5C5346",
+    "--arc-line-2": "#3A332B",
+    "--arc-ink": "#E6DFD3",
+    "--arc-dim": "#A69B8C",
+    "--arc-dim-2": "#8F8371",
+    "--arc-ochre": "#D4A359",
+    "--arc-ochre-hi": "#EBC68C",
+    "--arc-sage": "#93B18E",
+    "--arc-terra": "#CF7658",
+    "--arc-shadow": "#0A0908",
+}
+
+
+def _resolve_tokens(css: str) -> str:
+    """Substitute the shared palette tokens so colour assertions read hex again.
+
+    The sheets reference /static/tokens.css (item 11) instead of repeating the
+    palette, and item 17 remaps those tokens for the night theme — so the
+    colour contracts below are checked against the resolved day values.
+    """
+    for name, value in ARC_TOKENS.items():
+        css = css.replace(f"var({name})", value)
+    return css
+
+
 def _css() -> str:
     """Everything the page ships: the base sheet plus the arcade theme layer."""
-    return _read(STYLES) + "\n" + _read(THEME_CSS)
+    return _resolve_tokens(_read(STYLES) + "\n" + _read(THEME_CSS))
 
 
 def _js() -> str:
