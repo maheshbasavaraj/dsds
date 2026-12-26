@@ -14,33 +14,36 @@
   <link rel="stylesheet" href="/static/tokens.css?v=1" />
   <link rel="stylesheet" href="/dsds/static/arcade-theme.css" />
   <link rel="stylesheet" href="/static/theme.css?v=1" />
+  <link rel="stylesheet" href="/static/i18n.css?v=1" />
   <link rel="stylesheet" href="/static/toast.css" />
   <link rel="stylesheet" href="/static/offline.css" />
   <script src="/static/theme.js?v=2"></script>
+  <script src="/static/i18n.js?v=1"></script>
   <script src="/static/sw-register.js" defer></script>
   <script src="/static/toast.js" defer></script>
   <link rel="stylesheet" href="/static/nav-progress.css?v=3" />
   <script src="/static/nav-progress.js?v=3" defer></script>
 </head>
 <body>
-  <a class="skip-link" href="#main">Skip to content</a>
+  <a class="skip-link" href="#main" data-i18n="skip.content">Skip to content</a>
   <div class="ambient" aria-hidden="true"><span></span><span></span></div>
   <div class="bg-grid" aria-hidden="true"></div>
   <div id="app">
     <header class="topbar">
-      <a href="/" class="brand" title="Back to the Learning Hub">
+      <a href="/" class="brand" title="Back to the Learning Hub" data-i18n-title="dsds.brand.title">
         <span class="brand-mark" aria-hidden="true">DSDS</span>
         <span class="brand-text">Data Structure Design Studio</span>
       </a>
       <nav class="topnav" aria-label="Primary">
-        <a class="topnav-link" href="/dsds/" data-nav="home">Home</a>
-        <a class="topnav-link" href="/">Hub</a>
+        <a class="topnav-link" href="/dsds/" data-nav="home" data-i18n="nav.home">Home</a>
+        <a class="topnav-link" href="/" data-i18n="nav.hub">Hub</a>
         <a class="pill review-pill" id="review-pill" href="#review" hidden>
           Review <b class="review-count" id="review-count">0</b>
         </a>
       </nav>
       <div class="topbar-right">
         <span class="pill" id="score-pill" hidden></span>
+        <button class="theme-toggle lang-toggle" id="langToggle" type="button" data-lang-toggle aria-pressed="false" aria-label="Language" title="Language"><span class="lang-toggle-text">हिन्दी</span></button>
         <button class="theme-toggle" id="themeToggle" type="button" data-theme-toggle aria-pressed="false" aria-label="Night theme" title="Night theme (underground)"><span class="theme-toggle-glyph" aria-hidden="true">☾</span><span class="theme-toggle-text">NIGHT</span></button>
       </div>
     </header>

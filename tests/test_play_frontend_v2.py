@@ -100,7 +100,7 @@ def test_index_loads_viz_assets_before_the_app_module():
         m = re.search(r'src="([^"]+)"', s)
         if m:
             srcs.append(m.group(1))
-    assert len(scripts) == 8 and len(srcs) == 8, scripts
+    assert len(scripts) == 9 and len(srcs) == 9, scripts
     allowed = {
         "/dsds/static/viz.js",
         "/dsds/static/app.js",
@@ -110,6 +110,7 @@ def test_index_loads_viz_assets_before_the_app_module():
         "/static/class.js",  # item 65 — class mode score sharing
         "/static/sw-register.js",  # item 67 — offline service worker registration
         "/static/theme.js",  # item 17 — night theme switch
+        "/static/i18n.js",  # item 68 — i18n scaffolding (strings + language switch)
     }
     assert {s.split("?")[0] for s in srcs} == allowed, srcs
     r = client.get("/")

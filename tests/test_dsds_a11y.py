@@ -110,7 +110,7 @@ def test_skip_link_is_first_body_child_and_landmarks_exist():
     body = html.split("<body>", 1)[1]
     first_el = re.search(r"<([a-z0-9]+)[\s>]", body, re.I)
     assert first_el and first_el.group(1).lower() == "a"
-    assert '<a class="skip-link" href="#main">Skip to content</a>' in body
+    assert '<a class="skip-link" href="#main"' in body and ">Skip to content</a>" in body
     assert body.index('class="skip-link"') < body.index("<header")
     assert '<header class="topbar">' in html
     assert '<nav class="topnav" aria-label="Primary">' in html
@@ -403,7 +403,7 @@ def test_live_shell_and_review_queue_accept_client():
     r = client.get("/")
     assert r.status_code == 200
     html = r.text
-    assert '<a class="skip-link" href="#main">Skip to content</a>' in html
+    assert '<a class="skip-link" href="#main"' in html and ">Skip to content</a>" in html
     assert 'id="sr-live"' in html and 'id="sr-progress"' in html
     assert 'id="review-pill"' in html
 
