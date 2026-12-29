@@ -113,7 +113,7 @@ def test_skip_link_is_first_body_child_and_landmarks_exist():
     assert '<a class="skip-link" href="#main"' in body and ">Skip to content</a>" in body
     assert body.index('class="skip-link"') < body.index("<header")
     assert '<header class="topbar">' in html
-    assert '<nav class="topnav" aria-label="Primary">' in html
+    assert '<nav class="topnav" aria-label="Primary"' in html
     assert '<main id="main" tabindex="-1"></main>' in html
     assert "<footer" in html
     css = _css()
@@ -334,11 +334,11 @@ def test_viz_drawing_is_aria_hidden_with_text_alternative():
 def test_home_loading_skeleton():
     js = _js()
     assert "function renderHomeSkeleton()" in js
-    assert 'aria-busy="true" aria-label="Loading cases"' in js
+    assert 'aria-busy="true" aria-label="${L("dsds.home.loading.aria")}"' in js
     assert '<div class="sk-card" aria-hidden="true">' in js
     assert js.count("${card}${card}${card}") == 1
     assert '<div class="sk sk-title" aria-hidden="true"></div>' in js
-    assert "Loading cases…" in js
+    assert 'L("dsds.home.loading.text")' in js
     css = _css()
     assert ".sk-card {" in css and ".sk::after {" in css
     assert "animation: dsds-shimmer 1.4s ease-in-out infinite" in css
@@ -350,10 +350,10 @@ def test_home_empty_error_and_answer_error_states():
     js = _js()
     assert "function renderHomeError(err)" in js
     assert "function renderHomeEmpty()" in js
-    assert "Could not load the case list" in js
-    assert "No cases yet" in js
+    assert 'L("dsds.home.error.title")' in js
+    assert 'L("dsds.home.empty.title")' in js
     assert 'id="homeRetry" data-action="retry-home"' in js
-    assert "No cases are published right now" in js
+    assert 'L("dsds.home.empty.lead")' in js
     assert "if (!cases.length)" in js
     assert "renderHomeEmpty();" in js
 

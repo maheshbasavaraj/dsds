@@ -9,6 +9,9 @@
 const $main = () => document.getElementById("main");
 const $pill = () => document.getElementById("score-pill");
 
+/* item 68 — UI chrome strings come from the shared dictionary (static/i18n.js, loaded before this file). */
+const L = (key, vars) => (window.PlatformI18n ? window.PlatformI18n.t(key, vars) : key);
+
 const state = {
   view: "home", // home | play | report
   cases: [],
@@ -96,7 +99,7 @@ function updateReviewPill() {
   el.hidden = false;
   const count = document.getElementById("review-count");
   if (count) count.textContent = String(n);
-  el.setAttribute("aria-label", `Review: ${n} decision${n === 1 ? "" : "s"} due`);
+  el.setAttribute("aria-label", n === 1 ? L("dsds.home.review.ariaOne") : L("dsds.home.review.aria", { n }));
 }
 
 function announceProgress(msg) {
@@ -481,8 +484,12 @@ async function importProgressFile(file) {
   catch { toast("Could not save progress (storage blocked).", "error"); return; }
   renderHome();
   toast(
-    `Imported progress for ${incoming.length} case${incoming.length === 1 ? "" : "s"}.` +
-      (skipped.length ? ` Skipped ${skipped.length} unknown/invalid entr${skipped.length === 1 ? "y" : "ies"}.` : ""),
+    (incoming.length === 1 ? L("dsds.home.importedOne") : L("dsds.home.imported", { n: incoming.length })) +
+      (skipped.length
+        ? skipped.length === 1
+          ? L("dsds.home.skippedOne")
+          : L("dsds.home.skipped", { n: skipped.length })
+        : ""),
     "success"
   );
 }
@@ -497,9 +504,13 @@ function renderReviewSection() {
       const c = known.get(it.case_id) || {};
       const title = c.title || it.case_id;
       const days = Number(it.interval_days);
-      const meta = `Decision ${esc(it.decision_id)}${
-        Number.isFinite(days) ? ` · ${days} day${days === 1 ? "" : "s"} interval` : ""
-      }`;
+      const meta =
+        L("dsds.home.review.meta", { id: esc(it.decision_id) }) +
+        (Number.isFinite(days)
+          ? days === 1
+            ? L("dsds.home.review.intervalOne")
+            : L("dsds.home.review.interval", { n: days })
+          : "");
       return `<li>
         <a class="review-item" href="${DSDS_BASE}/play/${encodeURIComponent(it.case_id)}" data-nav="play" data-case="${esc(
           it.case_id
@@ -508,7 +519,7 @@ function renderReviewSection() {
             <span class="rv-case">${esc(title)}</span>
             <span class="rv-meta">${meta}</span>
           </span>
-          <span class="rv-go" aria-hidden="true">Review →</span>
+          <span class="rv-go" aria-hidden="true">${L("dsds.home.review.go")}</span>
         </a>
       </li>`;
     })
@@ -516,10 +527,10 @@ function renderReviewSection() {
   return `
     <section class="review-section" id="review" aria-labelledby="review-title">
       <div class="review-head">
-        <h2 id="review-title">Review due</h2>
+        <h2 id="review-title">${L("dsds.home.review.title")}</h2>
         <span class="review-count" aria-hidden="true">${due.length}</span>
       </div>
-      <p class="muted">Missed decisions coming back on a 1 / 3 / 7 day schedule. Open a case to try it again.</p>
+      <p class="muted">${L("dsds.home.review.blurb")}</p>
       <ul class="review-list">${items}</ul>
     </section>`;
 }
@@ -534,12 +545,12 @@ function renderHomeSkeleton() {
       <div class="sk long"></div>
     </div>`;
   $main().innerHTML = `
-    <div class="home-skeleton" aria-busy="true" aria-label="Loading cases">
+    <div class="home-skeleton" aria-busy="true" aria-label="${L("dsds.home.loading.aria")}">
       <div class="sk sk-title" aria-hidden="true"></div>
       <div class="sk sk-line" aria-hidden="true"></div>
       <div class="sk sk-line short" aria-hidden="true"></div>
       <div class="case-grid">${card}${card}${card}</div>
-      <p class="sr-only" role="status" aria-live="polite">Loading cases…</p>
+      <p class="sr-only" role="status" aria-live="polite">${L("dsds.home.loading.text")}</p>
     </div>`;
 }
 
@@ -547,10 +558,10 @@ function renderHomeError(err) {
   const detail = err && err.message ? err.message : "Request failed";
   $main().innerHTML = `
     <div class="state-box state-error" role="alert">
-      <h2>Could not load the case list</h2>
-      <p>The cases couldn’t be loaded right now (${esc(detail)}). Check your connection and try again.</p>
+      <h2>${L("dsds.home.error.title")}</h2>
+      <p>${L("dsds.home.error.lead", { detail: esc(detail) })}</p>
       <div class="state-actions">
-        <button class="btn btn-primary" type="button" id="homeRetry" data-action="retry-home">Retry</button>
+        <button class="btn btn-primary" type="button" id="homeRetry" data-action="retry-home">${L("dsds.home.retry")}</button>
       </div>
     </div>`;
   updatePill();
@@ -562,10 +573,10 @@ function renderHomeError(err) {
 function renderHomeEmpty() {
   $main().innerHTML = `
     <div class="state-box state-empty">
-      <h2 tabindex="-1">No cases yet</h2>
-      <p>No cases are published right now. Check back soon, or retry to look again.</p>
+      <h2 tabindex="-1">${L("dsds.home.empty.title")}</h2>
+      <p>${L("dsds.home.empty.lead")}</p>
       <div class="state-actions">
-        <button class="btn btn-primary" type="button" id="homeRetry" data-action="retry-home">Retry</button>
+        <button class="btn btn-primary" type="button" id="homeRetry" data-action="retry-home">${L("dsds.home.retry")}</button>
       </div>
     </div>`;
   const h = $main().querySelector("h2");
@@ -588,11 +599,11 @@ function renderHome() {
   $main().innerHTML = `
     <div class="home">
       <section class="home-hero">
-        <h1 id="home-title" tabindex="-1">Learn data structures by choosing.</h1>
-        <p class="lead">Short real-world scenarios. Pick the structure that fits, watch it work, and learn why — one choice at a time.</p>
+        <h1 id="home-title" tabindex="-1">${L("dsds.home.title")}</h1>
+        <p class="lead">${L("dsds.home.lead")}</p>
       </section>
 
-      <section class="track-bar" aria-label="Track progress">
+      <section class="track-bar" aria-label="${L("dsds.home.trackAria")}">
         <div class="track-ring">
           <svg viewBox="0 0 84 84" aria-hidden="true" focusable="false">
             <circle cx="42" cy="42" r="34" class="trk"/>
@@ -602,19 +613,18 @@ function renderHome() {
           <b>${avg}<sup>%</sup></b>
         </div>
         <div class="track-copy">
-          <h2>${done.length ? "Your progress" : "Start the track"}</h2>
+          <h2>${done.length ? L("dsds.home.progress") : L("dsds.home.startTrack")}</h2>
           <p>${
             done.length
-              ? `${done.length} of ${cases.length} units complete · average ${avg}%${
-                  nextUp ? ` · next: ${esc(nextUp.title)}` : " · track complete"
-                }`
-              : `${cases.length} units in order. Each one takes a few minutes.`
+              ? L("dsds.home.trackSummary", { done: done.length, total: cases.length, avg }) +
+                (nextUp ? L("dsds.home.nextUp", { title: esc(nextUp.title) }) : L("dsds.home.complete"))
+              : L("dsds.home.intro", { n: cases.length })
           }</p>
           <details class="track-tools">
-            <summary>Progress tools</summary>
+            <summary>${L("dsds.home.tools")}</summary>
             <div class="pp-tools">
-              <button class="btn btn-ghost btn-sm" type="button" data-action="export-progress">Export progress</button>
-              <label class="btn btn-ghost btn-sm" for="import-progress">Import progress
+              <button class="btn btn-ghost btn-sm" type="button" data-action="export-progress">${L("dsds.home.export")}</button>
+              <label class="btn btn-ghost btn-sm" for="import-progress">${L("dsds.home.import")}
                 <input id="import-progress" type="file" accept="application/json,.json" data-action="import-progress" hidden />
               </label>
             </div>
@@ -623,7 +633,7 @@ function renderHome() {
         ${
           nextUp
             ? `<a class="btn btn-primary pp-cta" href="${DSDS_BASE}/play/${esc(nextUp.id)}" data-nav="play">
-                ${done.length ? "Continue" : "Start unit 1"} →</a>`
+                ${done.length ? L("dsds.home.cta.continue") : L("dsds.home.cta.startFirst")} →</a>`
             : ""
         }
       </section>
@@ -644,15 +654,15 @@ function renderHome() {
         <a class="case-card ${complete ? "is-complete" : c === nextUp ? "is-next" : ""} ${c.id === currentUnit ? "is-current" : ""}"
            href="${DSDS_BASE}/play/${esc(c.id)}" data-nav="play" data-case="${esc(c.id)}">
           <span class="cc-top">
-            <span class="cc-unit">Unit ${i + 1}</span>
-            <span class="cc-level">Level ${c.difficulty}</span>
+            <span class="cc-unit">${L("dsds.home.unit", { n: i + 1 })}</span>
+            <span class="cc-level">${L("dsds.home.level", { n: c.difficulty })}</span>
           </span>
           <h2>${esc(c.title)}</h2>
           <p class="blurb">${esc(c.blurb)}</p>
           <span class="cc-foot">
             <span class="progress-dots" aria-hidden="true">${dots}</span>
-            <span class="sr-only">${complete ? `${pct}% complete` : "Not started"}</span>
-            <span class="cc-go">${complete ? "Play again" : c === nextUp && done.length ? "Continue" : "Start"} →</span>
+            <span class="sr-only">${complete ? L("dsds.home.pct", { pct }) : L("dsds.home.notStarted")}</span>
+            <span class="cc-go">${complete ? L("dsds.home.playAgain") : c === nextUp && done.length ? L("dsds.home.cta.continue") : L("dsds.home.start")} →</span>
           </span>
         </a>`;
           })
@@ -1988,6 +1998,15 @@ async function loadHome() {
   }
   renderHome();
 }
+
+/* item 68 — switching language rebuilds the home screen from the dictionary.
+   Progress lives in localStorage and state.cases is already loaded, so the repaint
+   keeps every card, badge and the review list. (Play / report copy is not moved yet.) */
+document.addEventListener("slw:lang", () => {
+  if (state.view !== "home") return;
+  if (state.cases && state.cases.length) renderHome();
+  else loadHome();
+});
 
 async function boot() {
   const r = routeFromLocation();
