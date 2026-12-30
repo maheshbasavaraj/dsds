@@ -183,7 +183,7 @@ def test_play_screen_puts_question_right_and_context_in_a_fold_left():
     assert "renderStory(step)" in play[left:]
     assert "renderVizCard(decision)" in play[left:]
     assert "renderBriefingFold()" in play[left:]
-    assert "<summary>Story &amp; structure</summary>" in play
+    assert '<summary>${esc(L("dsds.play.storyStructure"))}</summary>' in play
     assert "mountViz(decision);" in play
     assert "destroyViz();" in play
 
@@ -206,7 +206,7 @@ def test_briefing_stays_reachable_in_a_collapsed_fold():
     js = _read(APP_JS)
     fold = _fn(js, "renderBriefingFold")
     assert '<details class="briefing-fold">' in fold
-    assert "<summary>Briefing" in fold
+    assert '<summary>${esc(L("dsds.play.briefing"))}</summary>' in fold
     assert "renderIntro(c, { embedded: true })" in fold
     assert "renderOps(c, { embedded: true })" in fold
     assert 'data-action="next"' not in fold  # the fold never gates the first decision
@@ -273,11 +273,11 @@ def test_render_demo_shows_only_header_viz_caption_and_continue():
     assert 'class="demo-best"' in demo and "graded.best_text" in demo and "graded.best_key" in demo
     assert "!graded.is_best && graded.best_text" in demo
     assert 'data-action="next-after-grade"' in demo
-    assert "Continue" in demo
+    assert 'L("dsds.play.continue")' in demo
     # slim header: brand mark + case title + question counter + progress
     header = _fn(js, "playHeaderHtml")
     assert 'class="brand demo-brand"' in header
-    assert "Question ${decNo || 1} of ${total}" in header
+    assert 'L("dsds.play.question", { n: decNo || 1, total })' in header
     assert 'role="progressbar"' in header
     assert "function shortVerdict(graded)" in js and "function demoWhy(graded)" in js
 
@@ -301,7 +301,7 @@ def test_submit_answer_switches_to_demo_and_plays_the_chosen_key():
     assert "graded.is_best" not in branch.split("playGradeAnim")[0]
     # focus lands on Continue, and the demo is announced with the score
     assert "cont.focus({ preventScroll: true })" in branch
-    assert "announce(`Score ${graded.score} out of 5. Demo: ${shortVerdict(graded)}. ${demoWhy(graded)}`);" in branch
+    assert 'announce(L("dsds.play.scoreLine", { n: graded.score, verdict: shortVerdict(graded), why: demoWhy(graded) }));' in branch
     # no viz spec / engine failure: clean result card (stage removed, caption stays)
     assert "if (!inst) {" in branch
     assert 'const stage = $main().querySelector("[data-viz-stage]");' in branch
@@ -317,7 +317,7 @@ def test_chosen_option_is_animated_through_dsdsviz_play():
     anim = _fn(js, "playGradeAnim")
     assert "const inst = state.vizInstance;" in anim
     assert "await inst.play(spec, key);" in anim
-    assert "setVizAlt(" in anim and "After option ${key}:" in anim
+    assert "setVizAlt(" in anim and "dsds.play.afterAlt" in anim
     # the previous visualizer instance is torn down between decisions
     destroy = _fn(js, "destroyViz")
     assert "state.vizInstance.destroy()" in destroy
@@ -354,9 +354,9 @@ def test_missing_viz_or_missing_api_degrades_gracefully():
     js = _read(APP_JS)
     mount = _fn(js, "mountViz")
     assert 'if (!api || typeof api.create !== "function")' in mount
-    assert "is not available right now" in mount
-    assert "No structure preview for this decision" in mount
-    assert "could not be drawn" in mount
+    assert 'L("dsds.play.vizUnavailable")' in mount
+    assert 'L("dsds.play.vizNoSpec")' in mount
+    assert 'L("dsds.play.vizFailed")' in mount
     # renderVizCard only trusts DSDSViz when create() is really there
     card = _fn(js, "renderVizCard")
     assert 'const vizLive = !!(spec && api && typeof api.create === "function");' in card
@@ -461,7 +461,7 @@ def test_locked_options_are_disabled_marked_and_not_clickable():
     pending = _fn(js, "markPending")
     assert 'note.className = "opt-result pending";' in pending
     assert 'note.setAttribute("role", "status");' in pending
-    assert "Checking…" in pending
+    assert 'L("dsds.play.checking")' in pending
     # server-side grading is still the single source of truth for Continue
     assert 'data-action="next-after-grade"' in _fn(js, "renderDemo")
 
@@ -485,9 +485,9 @@ def test_server_session_resume_and_replay_missed_are_untouched():
     assert "function finishCase()" in js
     assert "function renderReport()" in js
     header = _fn(js, "playHeaderHtml")
-    assert 'state.practice ? ` <em class="mode-tag">review missed</em>` : ""' in header
+    assert 'state.practice ? ` <em class="mode-tag">${esc(L("dsds.play.modeTag"))}</em>` : ""' in header
     assert 'data-action="replay-missed"' in js or "replay-missed" in js
-    assert MODE_TAG in js
+    assert "dsds.play.modeTag" in js  # item 68: "review missed" lives in static/i18n.js
 
 
 # ---------------------------------------------------- payload the UI reads

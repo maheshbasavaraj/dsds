@@ -289,7 +289,7 @@ function buildSteps(caseData, missedIds = null) {
   }
   const keep = (d) => !missedIds || missedIds.has(d.id);
   for (const d of caseData.setup_decisions || []) {
-    if (keep(d)) steps.push({ type: "decision", section: "Setup", decision: d });
+    if (keep(d)) steps.push({ type: "decision", section: "Setup", sectionKey: "dsds.play.sec.setup", decision: d });
   }
   for (const s of caseData.stages || []) {
     if (!keep(s.decision)) continue;
@@ -298,13 +298,15 @@ function buildSteps(caseData, missedIds = null) {
       stage: s,
       decision: s.decision,
       section: `Stage ${s.stage}`,
+      sectionKey: "dsds.play.stage",
+      sectionN: s.stage,
     });
   }
   for (const d of caseData.closing_decisions || []) {
-    if (keep(d)) steps.push({ type: "decision", section: "Lock the design", decision: d });
+    if (keep(d)) steps.push({ type: "decision", section: "Lock the design", sectionKey: "dsds.play.sec.lock", decision: d });
   }
   for (const d of caseData.reflection_questions || []) {
-    if (keep(d)) steps.push({ type: "decision", section: "Reflect", decision: d });
+    if (keep(d)) steps.push({ type: "decision", section: "Reflect", sectionKey: "dsds.play.sec.reflect", decision: d });
   }
   return steps;
 }
@@ -782,13 +784,13 @@ function watchVizScroll(host) {
 
 function vizSummary(decision) {
   const spec = vizSpecOf(decision);
-  if (!spec) return "Structure preview";
+  if (!spec) return L("dsds.play.structure");
   const items = Array.isArray(spec.items) ? spec.items.join(", ") : "";
   const touched = Array.isArray(spec.touched) && spec.touched.length
-    ? ` Touched: ${spec.touched.join(", ")}.`
+    ? L("dsds.play.vizTouched", { list: spec.touched.join(", ") })
     : "";
   const count = Array.isArray(spec.items) ? spec.items.length : 0;
-  return `${spec.structure || "structure"} with ${count} items: ${items}.${touched}`;
+  return L("dsds.play.vizSummary", { structure: spec.structure || "structure", n: count, items }) + touched;
 }
 
 function mountViz(decision) {
@@ -796,12 +798,12 @@ function mountViz(decision) {
   if (!host) return;
   const spec = vizSpecOf(decision);
   if (!spec) {
-    host.innerHTML = `<p class="viz-fallback muted">No structure preview for this decision — reason from the story and the options.</p>`;
+    host.innerHTML = `<p class="viz-fallback muted">${esc(L("dsds.play.vizNoSpec"))}</p>`;
     return;
   }
   const api = window.DSDSViz;
   if (!api || typeof api.create !== "function") {
-    host.innerHTML = `<p class="viz-fallback muted">The structure view is not available right now — the story, options and costs still work.</p>`;
+    host.innerHTML = `<p class="viz-fallback muted">${esc(L("dsds.play.vizUnavailable"))}</p>`;
     return;
   }
   try {
@@ -814,7 +816,7 @@ function mountViz(decision) {
   } catch {
     state.vizInstance = null;
     host.classList.remove("has-viz");
-    host.innerHTML = `<p class="viz-fallback muted">The structure view could not be drawn for this decision.</p>`;
+    host.innerHTML = `<p class="viz-fallback muted">${esc(L("dsds.play.vizFailed"))}</p>`;
   }
   if (!state.vizInstance) {
     const card = host.closest(".viz-card");
@@ -863,7 +865,7 @@ function costBadge(decision, key, locked) {
   if (!info) return "";
   if (!locked) {
     return info.label
-      ? `<span class="cost-badge" data-cost-for="${esc(key)}" title="Expected cost">${esc(info.label)}</span>`
+      ? `<span class="cost-badge" data-cost-for="${esc(key)}" title="${esc(L("dsds.play.costHint"))}">${esc(info.label)}</span>`
       : "";
   }
   const label = info.label ? `<span class="cost-label">${esc(info.label)}</span>` : "";
@@ -871,7 +873,7 @@ function costBadge(decision, key, locked) {
     ? `${label ? " · " : ""}<b data-count-to="${info.ops}">${info.ops}</b> ${esc(opsUnit(info.ops, costUnit(decision)))}`
     : "";
   if (!label && !ops) return "";
-  return `<span class="cost-badge is-live" data-cost-for="${esc(key)}" title="Operations for this option">${label}${ops}</span>`;
+  return `<span class="cost-badge is-live" data-cost-for="${esc(key)}" title="${esc(L("dsds.play.liveOpsTitle"))}">${label}${ops}</span>`;
 }
 
 /** "1 scan" but "6 scans" — the API sends units as singular or plural words. */
@@ -920,18 +922,18 @@ function oneSentence(text) {
 /* ---------------- play screen ---------------- */
 function playHeaderHtml(decNo, total, done, pct, compact) {
   const title = esc(state.caseData.title);
-  const mode = state.practice ? ` <em class="mode-tag">review missed</em>` : "";
+  const mode = state.practice ? ` <em class="mode-tag">${esc(L("dsds.play.modeTag"))}</em>` : "";
   const brand = compact
-    ? `<a class="brand demo-brand" href="${DSDS_BASE}/" data-nav="home" aria-label="DSDS home"><span class="brand-mark" aria-hidden="true">DSDS</span></a>`
+    ? `<a class="brand demo-brand" href="${DSDS_BASE}/" data-nav="home" aria-label="${esc(L("dsds.play.homeAria"))}"><span class="brand-mark" aria-hidden="true">DSDS</span></a>`
     : "";
   return `
     <div class="${compact ? "demo-head" : "play-progress"}">
       <div class="${compact ? "demo-head-row" : "progress-label"}">
         ${brand}
         <h1 class="pl-title">${title}${mode}</h1>
-        <span class="pl-count"><b>Question ${decNo || 1} of ${total}</b></span>
+        <span class="pl-count"><b>${esc(L("dsds.play.question", { n: decNo || 1, total }))}</b></span>
       </div>
-      <div class="progress-bar" role="progressbar" aria-valuemin="0" aria-valuemax="${total}" aria-valuenow="${done}" aria-label="Questions answered"><div class="progress-fill" style="width:${pct}%"></div></div>
+      <div class="progress-bar" role="progressbar" aria-valuemin="0" aria-valuemax="${total}" aria-valuenow="${done}" aria-label="${esc(L("dsds.play.progressAria"))}"><div class="progress-fill" style="width:${pct}%"></div></div>
     </div>`;
 }
 
@@ -942,10 +944,10 @@ function prettyStructure(name) {
 
 /** Short verdict line for the demo caption. */
 function shortVerdict(graded) {
-  if (!graded) return "Result";
-  if (graded.is_best) return "Best answer";
-  if (graded.score >= 3) return "Close — a better option exists";
-  return "Not the best fit";
+  if (!graded) return L("dsds.play.verdict.result");
+  if (graded.is_best) return L("dsds.play.verdict.best");
+  if (graded.score >= 3) return L("dsds.play.verdict.close");
+  return L("dsds.play.verdict.notBest");
 }
 
 /** One readable sentence explaining the best choice. */
@@ -968,8 +970,8 @@ function storyTeaser(step) {
 function renderObjectives() {
   const list = ((state.caseData || {}).objectives || []).filter(Boolean);
   if (!list.length) return "";
-  return `<section class="objectives-box" aria-label="Learning objectives">
-      <strong>By the end you will be able to</strong>
+  return `<section class="objectives-box" aria-label="${esc(L("dsds.play.objectivesAria"))}">
+      <strong>${esc(L("dsds.play.objectives"))}</strong>
       <ul>${list.map((o) => `<li>${esc(o)}</li>`).join("")}</ul>
     </section>`;
 }
@@ -990,22 +992,22 @@ function renderDemo(decision, { decNo, total, done, pct }) {
   const chosenText = chosen && chosen.text ? chosen.text : "";
   const structureLabel = prettyStructure(spec && spec.structure);
   const bestLine = !graded.is_best && graded.best_text
-    ? `<p class="demo-best"><span class="best-label">Best:</span> <b>${esc(graded.best_key)}</b> — ${esc(graded.best_text)}</p>`
+    ? `<p class="demo-best"><span class="best-label">${esc(L("dsds.play.best"))}</span> <b>${esc(graded.best_key)}</b> — ${esc(graded.best_text)}</p>`
     : "";
   const more = [];
   if (graded.teaching_note) {
-    more.push(`<p><strong>Takeaway:</strong> ${esc(graded.teaching_note)}</p>`);
+    more.push(`<p><strong>${esc(L("dsds.play.takeaway"))}</strong> ${esc(graded.teaching_note)}</p>`);
   }
   if (graded.best_path_summary) {
-    more.push(`<p><strong>Design so far:</strong> ${esc(graded.best_path_summary)}</p>`);
+    more.push(`<p><strong>${esc(L("dsds.play.designSoFar"))}</strong> ${esc(graded.best_path_summary)}</p>`);
   }
   const deepDive = graded.deep_dive || "";
   return `
     <div class="demo-shell" data-demo="${esc(decision.id)}" data-demo-key="${esc(key || "")}">
       ${playHeaderHtml(decNo, total, done, pct, true)}
-      ${chosenText ? `<p class="demo-ask"><span class="ask-key" aria-hidden="true">${esc(key || "?")}</span>You chose: <b>${esc(chosenText)}</b></p>` : ""}
-      <p class="demo-narration" data-demo-narration aria-hidden="true">Watch what happens to the ${esc(structureLabel)}…</p>
-      <div class="demo-stage" data-viz-stage aria-label="Animated structure demo">
+      ${chosenText ? `<p class="demo-ask"><span class="ask-key" aria-hidden="true">${esc(key || "?")}</span>${esc(L("dsds.play.youChose"))} <b>${esc(chosenText)}</b></p>` : ""}
+      <p class="demo-narration" data-demo-narration aria-hidden="true">${esc(L("dsds.play.watch", { structure: structureLabel }))}</p>
+      <div class="demo-stage" data-viz-stage aria-label="${esc(L("dsds.play.demoAria"))}">
         <p class="sr-only viz-alt" id="viz-state-text">${esc(vizSummary(decision))}</p>
         <div id="viz-panel" class="demo-viz" aria-hidden="true"></div>
       </div>
@@ -1016,14 +1018,14 @@ function renderDemo(decision, { decNo, total, done, pct }) {
           <span class="demo-verdict">${esc(shortVerdict(graded))}</span>
           ${live}
         </div>
-        ${why ? `<p class="demo-why"><span class="why-label">Key idea:</span> ${esc(why)}</p>` : ""}
+        ${why ? `<p class="demo-why"><span class="why-label">${esc(L("dsds.play.keyIdea"))}</span> ${esc(why)}</p>` : ""}
         ${bestLine}
-        ${more.length ? `<details class="demo-more"><summary>More detail</summary>${more.join("")}</details>` : ""}
-        ${deepDive ? `<details class="go-deeper"><summary>Go deeper</summary><p class="deep-dive-text">${esc(deepDive)}</p></details>` : ""}
+        ${more.length ? `<details class="demo-more"><summary>${esc(L("dsds.play.more"))}</summary>${more.join("")}</details>` : ""}
+        ${deepDive ? `<details class="go-deeper"><summary>${esc(L("dsds.play.goDeeper"))}</summary><p class="deep-dive-text">${esc(deepDive)}</p></details>` : ""}
       </section>
       <div class="demo-actions">
-        <button class="btn btn-ghost btn-lg" type="button" data-action="replay-demo">↻ Watch again</button>
-        <button class="btn btn-primary btn-lg" type="button" data-action="next-after-grade">Continue →</button>
+        <button class="btn btn-ghost btn-lg" type="button" data-action="replay-demo">${esc(L("dsds.play.replay"))}</button>
+        <button class="btn btn-primary btn-lg" type="button" data-action="next-after-grade">${esc(L("dsds.play.continue"))}</button>
       </div>
     </div>`;
 }
@@ -1102,7 +1104,7 @@ function renderPlay() {
         try { cont.focus({ preventScroll: true }); } catch { cont.focus(); }
       }
       const graded = state.pendingGrade;
-      announce(`Score ${graded.score} out of 5. Demo: ${shortVerdict(graded)}. ${demoWhy(graded)}`);
+      announce(L("dsds.play.scoreLine", { n: graded.score, verdict: shortVerdict(graded), why: demoWhy(graded) }));
       // #15 animate the chosen outcome — right or wrong, so the student sees what happens.
       playGradeAnim(decision, state.selectedKey);
     }
@@ -1114,7 +1116,7 @@ function renderPlay() {
     ${playHeaderHtml(decNo || 1, total, done, pct, false)}
     ${
       state.resumed
-        ? `<p class="resume-note">Resumed where you left off — your earlier answers are restored.</p>`
+        ? `<p class="resume-note">${esc(L("dsds.play.resumed"))}</p>`
         : ""
     }
     <div class="play-grid">
@@ -1124,7 +1126,7 @@ function renderPlay() {
         ${renderDecisionBody(decision, step.section || "")}
       </div>
       <details class="play-col play-left ctx-fold" data-col="context">
-        <summary>Story &amp; structure</summary>
+        <summary>${esc(L("dsds.play.storyStructure"))}</summary>
         <div class="ctx-body">
           ${renderStory(step)}
           ${renderVizCard(decision)}
@@ -1143,7 +1145,7 @@ function renderPlay() {
   focusForStep(step);
   if (state.lastAnnouncedStep !== state.stepIndex) {
     state.lastAnnouncedStep = state.stepIndex;
-    announceProgress(`Question ${decNo || 1} of ${total}.`);
+    announceProgress(L("dsds.play.progress", { n: decNo || 1, total }));
   }
 }
 
@@ -1162,23 +1164,29 @@ function focusForStep(step) {
   }
 }
 
+/** Localised kicker for a step's section label (falls back to the raw section text). */
+function sectionKicker(step) {
+  if (step && step.sectionKey) return L(step.sectionKey, { n: step.sectionN });
+  return (step && step.section) || L("dsds.play.setup");
+}
+
 /** Left column: the stage narrative (or the case story) for this decision. */
 function renderStory(step) {
   const s = step.stage;
   if (s) {
     return `
-      <section class="story-card" aria-label="Stage story">
-        <p class="story-kicker">Stage ${esc(s.stage)}</p>
+      <section class="story-card" aria-label="${esc(L("dsds.play.stageAria"))}">
+        <p class="story-kicker">${esc(L("dsds.play.stage", { n: s.stage }))}</p>
         <h2 class="story-title">${esc(s.title)}</h2>
-        ${s.scale_hint ? `<p class="muted scale-hint">Scale: ${esc(s.scale_hint)}</p>` : ""}
+        ${s.scale_hint ? `<p class="muted scale-hint">${esc(L("dsds.play.scale", { hint: s.scale_hint }))}</p>` : ""}
         <p class="story">${esc(s.narrative)}</p>
         <div class="constraint-box">
-          <strong>New constraint</strong>
+          <strong>${esc(L("dsds.play.newConstraint"))}</strong>
           ${esc(s.constraint)}
         </div>
         ${
           s.forces_reconsideration_of
-            ? `<p class="muted forces">Under pressure: ${esc(s.forces_reconsideration_of)}</p>`
+            ? `<p class="muted forces">${esc(L("dsds.play.underPressure", { x: s.forces_reconsideration_of }))}</p>`
             : ""
         }
       </section>`;
@@ -1186,12 +1194,12 @@ function renderStory(step) {
   const c = state.caseData || {};
   // The case title already sits in the progress row; skip the duplicate heading.
   return `
-    <section class="story-card" aria-label="Case story">
-      <p class="story-kicker">${esc(step.section || "Setup")}</p>
+    <section class="story-card" aria-label="${esc(L("dsds.play.caseAria"))}">
+      <p class="story-kicker">${esc(sectionKicker(step))}</p>
       ${c.story ? `<p class="story">${esc(c.story)}</p>` : ""}
       ${
         c.initial_problem
-          ? `<div class="constraint-box"><strong>Your job</strong>${esc(c.initial_problem)}</div>`
+          ? `<div class="constraint-box"><strong>${esc(L("dsds.play.yourJob"))}</strong>${esc(c.initial_problem)}</div>`
           : ""
       }
     </section>`;
@@ -1211,12 +1219,12 @@ function renderVizCard(decision) {
   // when there is no visualizer to draw them, so the panel header never doubles.
   const chips = vizLive
     ? ""
-    : `${`<span class="viz-op">${esc(op || (spec && spec.structure) || "Structure")}</span>`}${
+    : `${`<span class="viz-op">${esc(op || (spec && spec.structure) || L("dsds.play.structureWord"))}</span>`}${
         nRaw != null ? `<span class="viz-n">n = ${esc(nRaw)}</span>` : ""
       }${costLabel ? `<span class="viz-cost">${esc(costLabel)}</span>` : ""}`;
   const head = chips ? `<header class="viz-head">${chips}</header>` : "";
   return `
-    <section class="viz-card${vizLive ? " has-viz" : ""}" aria-label="Structure visualizer">
+    <section class="viz-card${vizLive ? " has-viz" : ""}" aria-label="${esc(L("dsds.play.vizAria"))}">
       ${head}
       <p class="sr-only viz-alt" id="viz-state-text">${esc(vizSummary(decision))}</p>
       <div id="viz-panel" class="viz-panel" aria-hidden="true"></div>
@@ -1234,7 +1242,7 @@ function renderBriefingFold() {
   if (!c) return "";
   return `
     <details class="briefing-fold">
-      <summary>Briefing — story, job &amp; operations</summary>
+      <summary>${esc(L("dsds.play.briefing"))}</summary>
       <div class="briefing-body">
         ${renderIntro(c, { embedded: true })}
         ${renderOps(c, { embedded: true })}
@@ -1246,7 +1254,7 @@ function renderIntro(c, { embedded = false } = {}) {
   const objectives = (c.objectives || []).filter(Boolean);
   const objectivesHtml = objectives.length
     ? `<div class="objectives-box">
-        <strong>By the end you will be able to</strong>
+        <strong>${esc(L("dsds.play.objectives"))}</strong>
         <ul>${objectives.map((o) => `<li>${esc(o)}</li>`).join("")}</ul>
       </div>`
     : "";
@@ -1255,17 +1263,17 @@ function renderIntro(c, { embedded = false } = {}) {
       <h3>${esc(c.episode || c.domain)}</h3>
       <h2>${esc(c.title)}</h2>
       <p class="muted" style="margin:0 0 1rem;font-family:var(--mono);font-size:0.8rem">
-        Level ${c.difficulty} · ${esc(c.difficulty_label)} · ${esc(c.domain)}
+        ${esc(L("dsds.play.level", { level: c.difficulty, label: c.difficulty_label || "", domain: c.domain || "" }))}
       </p>
       <p class="story">${esc(c.story)}</p>
       <div class="constraint-box">
-        <strong>Your job</strong>
+        <strong>${esc(L("dsds.play.yourJob"))}</strong>
         ${esc(c.initial_problem)}
       </div>
       ${objectivesHtml}
       ${
         c.data_description
-          ? `<p class="muted" style="margin-top:1rem"><strong style="color:var(--text)">Data in this world</strong><br/>${esc(
+          ? `<p class="muted" style="margin-top:1rem"><strong style="color:var(--text)">${esc(L("dsds.play.dataInWorld"))}</strong><br/>${esc(
               c.data_description
             )}</p>`
           : ""
@@ -1274,10 +1282,10 @@ function renderIntro(c, { embedded = false } = {}) {
         embedded
           ? ""
           : `<div class="btn-row">
-              <button class="btn btn-primary" data-action="next">Begin</button>
-              <a class="btn btn-ghost" href="${DSDS_BASE}/" data-nav="home">Back to track</a>
+              <button class="btn btn-primary" data-action="next">${esc(L("dsds.play.begin"))}</button>
+              <a class="btn btn-ghost" href="${DSDS_BASE}/" data-nav="home">${esc(L("dsds.play.backToTrack"))}</a>
             </div>
-            <p class="kbd-hint">Keys: <kbd>Enter</kbd> continue · <kbd>A</kbd>–<kbd>D</kbd> pick an option</p>`
+            <p class="kbd-hint">${L("dsds.play.introKeys")}</p>`
       }
     </div>
   `;
@@ -1288,7 +1296,7 @@ function renderOps(c, { embedded = false } = {}) {
     .map((o) => {
       const flags = [];
       if (o.frequency) flags.push(o.frequency);
-      if (o.latency_sensitive) flags.push("latency-sensitive");
+      if (o.latency_sensitive) flags.push(L("dsds.play.opsLatency"));
       return `<li>
         <span class="name">${esc(o.name)}</span>
         ${flags.length ? `<span class="flags">${esc(flags.join(" · "))}</span>` : ""}
@@ -1298,16 +1306,16 @@ function renderOps(c, { embedded = false } = {}) {
     .join("");
   return `
     <div class="${embedded ? "briefing-part" : "panel"}">
-      <h2>Operations that matter</h2>
-      <p class="muted">Hot paths should dominate your design choices.</p>
+      <h2>${esc(L("dsds.play.opsTitle"))}</h2>
+      <p class="muted">${esc(L("dsds.play.opsLead"))}</p>
       <ul class="ops-list">${ops}</ul>
       ${
         embedded
           ? ""
           : `<div class="btn-row">
-              <button class="btn btn-primary" data-action="next">Continue to decisions</button>
+              <button class="btn btn-primary" data-action="next">${esc(L("dsds.play.opsContinue"))}</button>
             </div>
-            <p class="kbd-hint">Press <kbd>Enter</kbd> to continue</p>`
+            <p class="kbd-hint">${L("dsds.play.opsEnter")}</p>`
       }
     </div>
   `;
@@ -1336,10 +1344,10 @@ function renderDecisionBody(d, sectionLabel) {
   const errBox = err
     ? `
       <div class="state-box state-error answer-error" id="${esc(errId)}" role="alert">
-        <h2>Your answer was not saved</h2>
+        <h2>${esc(L("dsds.play.errorTitle"))}</h2>
         <p>${esc(err.message)}</p>
         <div class="state-actions">
-          <button class="btn btn-primary btn-sm" type="button" data-action="retry-answer">Retry answer ${esc(err.key)}</button>
+          <button class="btn btn-primary btn-sm" type="button" data-action="retry-answer">${esc(L("dsds.play.retryAnswer", { key: err.key }))}</button>
         </div>
       </div>`
     : "";
@@ -1350,7 +1358,7 @@ function renderDecisionBody(d, sectionLabel) {
     <div class="decision-panel" data-section="${esc(sectionLabel || "")}">
       <p class="prompt" id="${esc(promptId)}" role="heading" aria-level="2">${esc(d.prompt)}</p>
       <div class="options" data-decision="${esc(d.id)}" role="radiogroup" aria-labelledby="${esc(promptId)}" aria-describedby="${esc(describedBy)}">${opts}</div>
-      <p class="sr-only" id="${esc(kbdId)}">Keys: A to D pick an option, Enter confirms.</p>
+      <p class="sr-only" id="${esc(kbdId)}">${esc(L("dsds.play.keys"))}</p>
       ${errBox}
     </div>
   `;
@@ -1392,7 +1400,7 @@ function wirePlayHandlers(step) {
       const line = $main().querySelector("[data-demo-narration]");
       if (line) {
         line.classList.remove("is-done");
-        line.textContent = "Watch what happens again…";
+        line.textContent = L("dsds.play.watchAgain");
       }
       playGradeAnim(decision, state.selectedKey);
     });
@@ -1443,7 +1451,7 @@ function markPending(decision, key) {
     const note = document.createElement("div");
     note.className = "opt-result pending";
     note.setAttribute("role", "status");
-    note.textContent = "Checking…";
+    note.textContent = L("dsds.play.checking");
     wrap.appendChild(note);
   }
 }
@@ -1496,12 +1504,12 @@ async function submitAnswer(decision, key) {
     state.selectedKey = null;
     const msg =
       err && err.name === "AbortError"
-        ? "The grade request timed out. Your answer was not counted — try again."
+        ? L("dsds.play.timeout")
         : (err && err.message) || String(err);
     state.answerError = { decisionId: decision.id, key, message: msg };
     renderPlay();
-    announce(`Your answer was not saved. ${msg}`);
-    toast(`Your answer was not saved. ${msg}`, "error");
+    announce(L("dsds.play.notSaved", { msg }));
+    toast(L("dsds.play.notSaved", { msg }), "error");
   } finally {
     if (timer) window.clearTimeout(timer);
     state.busy = false;
@@ -1520,9 +1528,12 @@ async function playGradeAnim(decision, key) {
     const outcome = spec.outcomes && spec.outcomes[key] && spec.outcomes[key].after;
     if (outcome && Array.isArray(outcome.items)) {
       setVizAlt(
-        `After option ${key}: ${spec.structure || "structure"} with ${outcome.items.length} item${
-          outcome.items.length === 1 ? "" : "s"
-        }: ${outcome.items.join(", ")}.`
+        L(outcome.items.length === 1 ? "dsds.play.afterAltOne" : "dsds.play.afterAlt", {
+          key,
+          structure: spec.structure || "structure",
+          n: outcome.items.length,
+          items: outcome.items.join(", "),
+        })
       );
     }
     const line = $main().querySelector("[data-demo-narration]");
@@ -1531,13 +1542,16 @@ async function playGradeAnim(decision, key) {
       const changedNow = outcome && Array.isArray(outcome.items) && outcome.items.length !== before;
       const label = prettyStructure(spec.structure);
       line.textContent = !outcome
-        ? `Done — nothing changes in the ${label}.`
+        ? L("dsds.play.doneNothing", { label })
         : changedNow
-        ? `Done — the ${label} now holds ${outcome.items.length} item${outcome.items.length === 1 ? "" : "s"}.`
-        : `Done — this choice leaves the ${label} unchanged.`;
+        ? L(outcome.items.length === 1 ? "dsds.play.doneHoldsOne" : "dsds.play.doneHolds", {
+            label,
+            n: outcome.items.length,
+          })
+        : L("dsds.play.doneUnchanged", { label });
       line.classList.add("is-done");
     }
-    announce(`Showing the result of option ${key}.`);
+    announce(L("dsds.play.showing", { key }));
   } catch { /* animation is best-effort; the graded state is already on screen */ }
   finally {
     state.animating = false;
@@ -1591,7 +1605,7 @@ async function finishCase() {
     renderReport();
     return;
   }
-  $main().innerHTML = `<div class="loading" role="status">Building your score report…</div>`;
+  $main().innerHTML = `<div class="loading" role="status">${esc(L("dsds.report.building"))}</div>`;
   try {
     const payload = {
       answers: state.answers.map((a) => ({
@@ -1624,13 +1638,13 @@ async function finishCase() {
     renderReport();
   } catch (err) {
     setPlayChrome(false);
-    toast(`Could not complete the session. ${err.message || "The report request failed."}`, "error");
+    toast(L("dsds.report.completeFailedToast", { msg: err.message || L("dsds.report.requestFailed") }), "error");
     $main().innerHTML = `<div class="state-box state-error" role="alert">
-      <h2>Could not complete the session</h2>
-      <p>${esc(err.message || "The report request failed.")} Your answers are still saved.</p>
+      <h2>${esc(L("dsds.report.completeFailed"))}</h2>
+      <p>${esc(L("dsds.report.stillSaved", { msg: err.message || L("dsds.report.requestFailed") }))}</p>
       <div class="state-actions">
-        <button class="btn btn-primary" type="button" data-action="retry-complete">Retry</button>
-        <a class="btn btn-ghost" href="${DSDS_BASE}/" data-nav="home">Home</a>
+        <button class="btn btn-primary" type="button" data-action="retry-complete">${esc(L("dsds.play.retry"))}</button>
+        <a class="btn btn-ghost" href="${DSDS_BASE}/" data-nav="home">${esc(L("nav.home"))}</a>
       </div>
     </div>`;
     const retry = $main().querySelector("[data-action='retry-complete']");
@@ -1665,16 +1679,16 @@ function renderReport() {
           <span class="mark ${markCls}">${a.score}/5</span>
         </div>
         <p class="ans-prompt">${esc(a.prompt)}</p>
-        <p class="ans-choose">You chose <b>${esc(a.chosen_key)}</b> ${esc(a.chosen_text)}</p>
+        <p class="ans-choose">${esc(L("dsds.report.youChose"))} <b>${esc(a.chosen_key)}</b> ${esc(a.chosen_text)}</p>
         ${
           !a.is_best
-            ? `<p class="ans-best">Best was <b>${esc(a.best_key)}</b> ${esc(a.best_text)}</p>`
+            ? `<p class="ans-best">${esc(L("dsds.report.bestWas"))} <b>${esc(a.best_key)}</b> ${esc(a.best_text)}</p>`
             : ""
         }
         ${why ? `<p class="ans-why">${esc(why)}</p>` : ""}
         ${
           a.deep_dive
-            ? `<details class="go-deeper ans-more"><summary>Go deeper</summary><p class="deep-dive-text">${esc(a.deep_dive)}</p></details>`
+            ? `<details class="go-deeper ans-more"><summary>${esc(L("dsds.play.goDeeper"))}</summary><p class="deep-dive-text">${esc(a.deep_dive)}</p></details>`
             : ""
         }
       </li>`;
@@ -1684,12 +1698,12 @@ function renderReport() {
   const candidates = (d.candidates || [])
     .map((c) => {
       const tags = [];
-      if (c.is_strong_fit) tags.push('<span class="tag strong">Strong fit</span>');
-      if (c.is_common_trap) tags.push('<span class="tag trap">Common trap</span>');
+      if (c.is_strong_fit) tags.push(`<span class="tag strong">${esc(L("dsds.report.strongFit"))}</span>`);
+      if (c.is_common_trap) tags.push(`<span class="tag trap">${esc(L("dsds.report.commonTrap"))}</span>`);
       return `<li>
         <strong>${esc(c.name)}</strong> ${tags.join(" ")}
-        <div class="muted">Fits: ${esc(c.when_it_fits)}</div>
-        <div class="muted">Fails: ${esc(c.when_it_fails)}</div>
+        <div class="muted">${esc(L("dsds.report.fits", { text: c.when_it_fits }))}</div>
+        <div class="muted">${esc(L("dsds.report.fails", { text: c.when_it_fails }))}</div>
       </li>`;
     })
     .join("");
@@ -1702,58 +1716,59 @@ function renderReport() {
     missedIds.length > 0
       ? `<button class="btn btn-ghost" type="button" data-action="replay-missed" data-ids="${esc(
           missedIds.join(",")
-        )}">Retry missed (${missedIds.length})</button>`
+        )}">${esc(L("dsds.report.retryMissed", { n: missedIds.length }))}</button>`
       : "";
 
   const nextLink = nextCase
     ? `<a class="btn btn-primary" href="${DSDS_BASE}/play/${esc(nextCase.id)}" data-nav="play" data-next-case="${esc(
         nextCase.id
-      )}">Next: ${esc(nextCase.title)} →</a>`
-    : `<a class="btn btn-primary" href="${DSDS_BASE}/?unit=${esc(r.case_id)}" data-nav="home">Track complete — back to units</a>`;
+      )}">${esc(L("dsds.report.next", { title: nextCase.title }))}</a>`
+    : `<a class="btn btn-primary" href="${DSDS_BASE}/?unit=${esc(r.case_id)}" data-nav="home">${esc(L("dsds.report.trackComplete"))}</a>`;
 
   const debriefBody = r.practice
-    ? `<div class="debrief-section"><p class="muted" style="margin:0">You replayed ${
-        (r.answers || []).length
-      } missed decision${
-        (r.answers || []).length === 1 ? "" : "s"
-      }. Practice runs don't change your saved unit score — go back to the unit to try the full case again.</p></div>`
+    ? `<div class="debrief-section"><p class="muted" style="margin:0">${esc(
+        L(
+          (r.answers || []).length === 1 ? "dsds.report.practiceNoteOne" : "dsds.report.practiceNote",
+          { n: (r.answers || []).length }
+        )
+      )}</p></div>`
     : `
       <div class="debrief-section">
-        <h3>Learning objective</h3>
+        <h3>${esc(L("dsds.report.learningObjective"))}</h3>
         <p style="margin:0">${esc(d.learning_objective)}</p>
       </div>
       <div class="debrief-section">
-        <h3>Expected reasoning arc</h3>
+        <h3>${esc(L("dsds.report.reasoningArc"))}</h3>
         <ol style="margin:0;padding-left:1.2rem;color:var(--muted)">${reasoning}</ol>
       </div>
       <div class="debrief-section">
-        <h3>Candidate structures</h3>
+        <h3>${esc(L("dsds.report.candidates"))}</h3>
         <ul class="answer-list">${candidates}</ul>
       </div>
       ${
         d.tradeoff_discussion
-          ? `<div class="debrief-section"><h3>Trade-offs</h3><p class="muted" style="margin:0">${esc(
+          ? `<div class="debrief-section"><h3>${esc(L("dsds.report.tradeoffs"))}</h3><p class="muted" style="margin:0">${esc(
               d.tradeoff_discussion
             )}</p></div>`
           : ""
       }
       ${
         d.algorithm_sketch
-          ? `<div class="debrief-section"><h3>Algorithm sketch</h3><pre class="code-block">${esc(
+          ? `<div class="debrief-section"><h3>${esc(L("dsds.report.algoSketch"))}</h3><pre class="code-block">${esc(
               d.algorithm_sketch
             )}</pre></div>`
           : ""
       }
       ${
         d.code_sketch
-          ? `<div class="debrief-section"><h3>Code sketch</h3><pre class="code-block">${esc(
+          ? `<div class="debrief-section"><h3>${esc(L("dsds.report.codeSketch"))}</h3><pre class="code-block">${esc(
               d.code_sketch
             )}</pre></div>`
           : ""
       }
       ${
         d.extension_challenge
-          ? `<div class="debrief-section"><h3>Extension</h3><p class="muted" style="margin:0">${esc(
+          ? `<div class="debrief-section"><h3>${esc(L("dsds.report.extension"))}</h3><p class="muted" style="margin:0">${esc(
               d.extension_challenge
             )}</p></div>`
           : ""
@@ -1762,27 +1777,27 @@ function renderReport() {
   $main().innerHTML = `
     <div class="report">
       <section class="report-hero" tabindex="-1">
-        ${r.practice ? `<p class="mode-tag">Practice run</p>` : ""}
-        <h1 class="sr-only">Score report: ${esc(r.title)}</h1>
+        ${r.practice ? `<p class="mode-tag">${esc(L("dsds.report.practiceTag"))}</p>` : ""}
+        <h1 class="sr-only">${esc(L("dsds.report.scoreReport", { title: r.title }))}</h1>
         <p class="report-case">${esc(r.title)}</p>
         <div class="big-score">${Math.round(r.percent)}%</div>
         <div class="band">${esc(r.band)}</div>
-        <div class="substats">${r.earned} / ${r.maximum} points · avg ${r.average_closeness}/5</div>
+        <div class="substats">${esc(L("dsds.report.substats", { earned: r.earned, maximum: r.maximum, avg: r.average_closeness }))}</div>
         <div class="btn-row">
           ${nextLink}
           ${missedBtn}
-          <a class="btn btn-ghost" href="${DSDS_BASE}/play/${esc(r.case_id)}" data-nav="replay">Try again</a>
-          <a class="btn btn-ghost" href="${DSDS_BASE}/" data-nav="home">All cases</a>
+          <a class="btn btn-ghost" href="${DSDS_BASE}/play/${esc(r.case_id)}" data-nav="replay">${esc(L("dsds.report.tryAgain"))}</a>
+          <a class="btn btn-ghost" href="${DSDS_BASE}/" data-nav="home">${esc(L("dsds.report.allCases"))}</a>
         </div>
       </section>
 
-      <section class="report-list" aria-label="Question review">
-        <h2>Your answers</h2>
+      <section class="report-list" aria-label="${esc(L("dsds.report.reviewAria"))}">
+        <h2>${esc(L("dsds.report.yourAnswers"))}</h2>
         <ul class="answer-list">${answers}</ul>
       </section>
 
       <details class="debrief-fold" ${r.practice ? "" : ""}>
-        <summary>${r.practice ? "Practice run details" : "Full debrief"}</summary>
+        <summary>${esc(r.practice ? L("dsds.report.practiceDetails") : L("dsds.report.fullDebrief"))}</summary>
         <div class="debrief-body">${debriefBody}</div>
       </details>
     </div>
@@ -1809,7 +1824,7 @@ function renderReport() {
     try { hero.focus({ preventScroll: true }); } catch { hero.focus(); }
   }
   updateReviewPill();
-  announce(`Report ready. Score ${Math.round(Number(r.percent) || 0)} percent. ${r.band || ""}`.trim());
+  announce(L("dsds.report.ready", { n: Math.round(Number(r.percent) || 0), band: r.band || "" }).trim());
 }
 
 // ---------- keyboard shortcuts (A–D select, Enter confirm/continue) ----------
@@ -1917,7 +1932,7 @@ async function startPlay(caseId, { missedIds = null, fresh = false } = {}) {
   state.practice = !!missedIds;
   rememberUnit(caseId);
   syncUrl(missedIds ? `/play/${caseId}?missed=1` : `/play/${caseId}`);
-  $main().innerHTML = `<div class="loading" role="status">Loading case…</div>`;
+  $main().innerHTML = `<div class="loading" role="status">${esc(L("dsds.play.loadingCase"))}</div>`;
   try {
     const data = await api(`/api/cases/${caseId}`);
     state.caseData = data;
@@ -1953,11 +1968,11 @@ async function startPlay(caseId, { missedIds = null, fresh = false } = {}) {
   } catch (err) {
     setPlayChrome(false);
     $main().innerHTML = `<div class="state-box state-error" role="alert">
-      <h2>Could not load this case</h2>
-      <p>${esc(err.message || "The case request failed.")}</p>
+      <h2>${esc(L("dsds.play.loadError"))}</h2>
+      <p>${esc(err.message || L("dsds.play.requestFailed"))}</p>
       <div class="state-actions">
-        <button class="btn btn-primary" type="button" data-action="retry-play">Retry</button>
-        <a class="btn btn-ghost" href="${DSDS_BASE}/" data-nav="home">Home</a>
+        <button class="btn btn-primary" type="button" data-action="retry-play">${esc(L("dsds.play.retry"))}</button>
+        <a class="btn btn-ghost" href="${DSDS_BASE}/" data-nav="home">${esc(L("nav.home"))}</a>
       </div>
     </div>`;
     const retryBtn = $main().querySelector("[data-action='retry-play']");
@@ -1999,10 +2014,19 @@ async function loadHome() {
   renderHome();
 }
 
-/* item 68 — switching language rebuilds the home screen from the dictionary.
-   Progress lives in localStorage and state.cases is already loaded, so the repaint
-   keeps every card, badge and the review list. (Play / report copy is not moved yet.) */
+/* item 68 — switching language rebuilds the current screen from the dictionary.
+   Progress lives in localStorage and state.cases is already loaded, so the home
+   repaint keeps every card, badge and the review list; play keeps its answers and
+   report keeps state.report. */
 document.addEventListener("slw:lang", () => {
+  if (state.view === "play" && state.steps.length) {
+    renderPlay();
+    return;
+  }
+  if (state.view === "report" && state.report) {
+    renderReport();
+    return;
+  }
   if (state.view !== "home") return;
   if (state.cases && state.cases.length) renderHome();
   else loadHome();

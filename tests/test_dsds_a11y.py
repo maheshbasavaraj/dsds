@@ -140,10 +140,10 @@ def test_polite_live_regions_exist_and_are_written():
     assert 'document.getElementById("sr-live")' in js
     assert 'document.getElementById("sr-progress")' in js
     assert "function announceProgress(" in js
-    assert "announceProgress(`Question ${decNo || 1} of ${total}.`)" in js
-    assert "announce(`Score ${graded.score} out of 5. Demo: ${shortVerdict(graded)}. ${demoWhy(graded)}`)" in js
-    assert "announce(`Your answer was not saved." in js
-    assert "Report ready. Score" in js
+    assert 'announceProgress(L("dsds.play.progress", { n: decNo || 1, total }))' in js
+    assert 'announce(L("dsds.play.scoreLine", { n: graded.score, verdict: shortVerdict(graded), why: demoWhy(graded) }))' in js
+    assert 'announce(L("dsds.play.notSaved", { msg }))' in js
+    assert 'L("dsds.report.ready"' in js
     # the demo caption is itself a polite status region, announced with score + why
     demo = _js()
     start = demo.index("function renderDemo(")
@@ -288,10 +288,10 @@ def test_options_are_a_labelled_radiogroup():
     assert 't.closest(".options[role=\'radiogroup\']")' in js
     assert '"ArrowDown", "ArrowRight", "ArrowUp", "ArrowLeft"' in js
     # the keyboard hint is sr-only and wired as the radiogroup description
-    assert '<p class="sr-only" id="${esc(kbdId)}">Keys: A to D pick an option, Enter confirms.</p>' in js
+    assert '<p class="sr-only" id="${esc(kbdId)}">${esc(L("dsds.play.keys"))}</p>' in js
     # after answering, the choice is announced in a polite status region + live region
     assert 'role="status" aria-live="polite" aria-atomic="true"' in js
-    assert "announce(`Score ${graded.score} out of 5." in js
+    assert 'announce(L("dsds.play.scoreLine"' in js
     # a graded question cannot be answered again: the options leave the screen
     assert "if (state.busy || state.pendingGrade) return;" in js
     assert "if (state.answers.some((a) => a.decision_id === decision.id)) return;" in js
@@ -308,13 +308,13 @@ def test_route_and_step_changes_move_focus():
     assert "function focusForStep(step)" in js
     assert 'role="progressbar" aria-valuemin="0" aria-valuemax="${total}" aria-valuenow="${done}"' in js
     assert '<section class="report-hero" tabindex="-1">' in js
-    assert '<h1 class="sr-only">Score report:' in js
+    assert '<h1 class="sr-only">${esc(L("dsds.report.scoreReport", { title: r.title }))}</h1>' in js
     assert "function renderReport()" in js and "hero.focus({ preventScroll: true })" in js
     # after a choice, focus lands on the demo's Continue button
     play = js[js.index("function renderPlay("):]
     assert "cont.focus({ preventScroll: true })" in play
     assert '<button class="btn btn-primary btn-lg" type="button" ' in js
-    assert 'data-action="next-after-grade">Continue →</button>' in js
+    assert 'data-action="next-after-grade">${esc(L("dsds.play.continue"))}</button>' in js
 
 
 # ---------------------------------------------------------------- 30: viz alt text
@@ -325,7 +325,7 @@ def test_viz_drawing_is_aria_hidden_with_text_alternative():
     assert 'id="viz-panel" class="demo-viz" aria-hidden="true"' in js
     assert 'role="img" aria-label="${esc(vizSummary(decision))}"' not in js
     assert "function setVizAlt(text)" in js
-    assert "setVizAlt(" in js and "After option ${key}:" in js
+    assert "setVizAlt(" in js and 'L(outcome.items.length === 1 ? "dsds.play.afterAltOne" : "dsds.play.afterAlt"' in js
     assert '<i class="live" aria-hidden="true"></i>' not in js  # decorative noise removed
     assert '<svg viewBox="0 0 84 84" aria-hidden="true" focusable="false">' in js
 
@@ -358,7 +358,7 @@ def test_home_empty_error_and_answer_error_states():
     assert "renderHomeEmpty();" in js
 
     assert "state.answerError = { decisionId: decision.id, key, message: msg };" in js
-    assert "Your answer was not saved" in js
+    assert 'L("dsds.play.errorTitle")' in js
     assert 'data-action="retry-answer"' in js
     assert "submitAnswer(decision, err.key)" in js
     assert "window.alert(msg)" not in js  # answer failures render inline, never a modal
